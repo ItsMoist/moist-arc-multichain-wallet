@@ -17,14 +17,10 @@
  */
 
 import { createViemAdapterFromPrivateKey } from "@circle-fin/adapter-viem-v2";
-import { AppKit } from "@circle-fin/app-kit";
+import { AppKit, type ChainDefinition } from "@circle-fin/app-kit";
 import * as appKitChains from "@circle-fin/app-kit/chains";
 import { Arc, Arbitrum, Ethereum } from "@circle-fin/app-kit/chains";
 import { createPublicClient, createWalletClient, http, type Hex } from "viem";
-
-type ViemAdapterCapabilities = NonNullable<
-  Parameters<typeof createViemAdapterFromPrivateKey>[0]["capabilities"]
->;
 
 export type MainnetEvmChain = {
   type: "evm";
@@ -87,45 +83,16 @@ function envOverride(name: "ETH_RPC_URL" | "ARC_RPC_URL"): string | undefined {
   return value ? value : undefined;
 }
 
-const PUBLIC_MAINNET_RPC = {
-  ethereum: "https://ethereum-rpc.publicnode.com",
-  arbitrum: "https://arb1.arbitrum.io/rpc",
-  arc: "https://rpc.mainnet.arc.io",
-} as const;
-
-/** Alchemy's current mainnet hosts. Never a testnet host. */
-const ALCHEMY_MAINNET_HOST = {
-  ethereum: "eth-mainnet.g.alchemy.com",
-  arbitrum: "arb-mainnet.g.alchemy.com",
-  arc: "arc-mainnet.g.alchemy.com",
-} as const;
-
-function alchemyRpc(
-  host: (typeof ALCHEMY_MAINNET_HOST)[keyof typeof ALCHEMY_MAINNET_HOST]
-): string | undefined {
-  const key = process.env.ALCHEMY_KEY?.trim();
-  if (!key) return undefined;
-  return `https://${host}/v2/${key}`;
-}
-
 function resolveRpcUrl(chain: { id?: number; name?: string }): string | undefined {
   const chainId = chain.id;
   const chainName = chain.name ?? "";
 
   if (chainId === Ethereum.chainId || chainName === Ethereum.name) {
-    return (
-      envOverride("ETH_RPC_URL") ??
-      alchemyRpc(ALCHEMY_MAINNET_HOST.ethereum) ??
-      PUBLIC_MAINNET_RPC.ethereum
-    );
+    return envOverride("ETH_RPC_URL") ?? "https://ethereum-rpc.publicnode.com";
   }
 
   if (chainId === Arc.chainId || chainName === Arc.name) {
-    return (
-      envOverride("ARC_RPC_URL") ??
-      alchemyRpc(ALCHEMY_MAINNET_HOST.arc) ??
-      PUBLIC_MAINNET_RPC.arc
-    );
+    return envOverride("ARC_RPC_URL") ?? "https://rpc.mainnet.arc.io";
   }
 
   if (
@@ -133,9 +100,7 @@ function resolveRpcUrl(chain: { id?: number; name?: string }): string | undefine
     chainName === Arbitrum.name ||
     chainName === "Arbitrum One"
   ) {
-    return (
-      alchemyRpc(ALCHEMY_MAINNET_HOST.arbitrum) ?? PUBLIC_MAINNET_RPC.arbitrum
-    );
+    return "https://arb1.arbitrum.io/rpc";
   }
 
   // Other mainnet EVM chains use the adapter's built-in public RPC.
@@ -224,21 +189,22 @@ export function listBridgeChains(): MainnetChainSummary[] {
 
 /**
  * One Viem adapter from a single EVM private key.
- * `supportedChains` is every App Kit chain with type `evm` and
+ * `capabilities.supportedChains` is every App Kit chain with type `evm` and
  * `isTestnet: false`, including Arc, Ethereum, and Arbitrum.
- * When ALCHEMY_KEY is set, Ethereum, Arbitrum, and Arc use Alchemy mainnet.
- * ETH_RPC_URL and ARC_RPC_URL override Alchemy. An empty key is never sent.
- * Every other mainnet EVM chain uses the built-in public RPC.
+ * Ethereum uses ETH_RPC_URL or the public RPC. Arc uses ARC_RPC_URL or the
+ * public RPC. Arbitrum uses its public RPC. Every other mainnet EVM chain
+ * uses the built-in public RPC.
  */
 export function createAppKitAdapter(privateKey?: string) {
   assertMainnetEvmChains(supportedChains);
   const key = resolvePrivateKey(privateKey);
+  const mainnetChains = supportedChains as unknown as readonly ChainDefinition[];
 
   return createViemAdapterFromPrivateKey({
     privateKey: key,
     capabilities: {
-      supportedChains:
-        supportedChains as ViemAdapterCapabilities["supportedChains"],
+      addressContext: "user-controlled",
+      supportedChains: mainnetChains,
     },
     getPublicClient: ({ chain }) =>
       createPublicClient({

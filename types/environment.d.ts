@@ -29,7 +29,6 @@ namespace NodeJS {
     // App Kit private-key adapter (mainnet EVM)
     PRIVATE_KEY?: string
     EVM_PRIVATE_KEY?: string
-    ALCHEMY_KEY?: string
     ETH_RPC_URL?: string
     ARC_RPC_URL?: string
   }
