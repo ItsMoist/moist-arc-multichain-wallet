@@ -41,13 +41,9 @@ type BridgeChainOption = {
 };
 
 const FALLBACK_CHAINS: BridgeChainOption[] = [
-  {
-    id: "Ethereum_Sepolia",
-    name: "Ethereum Sepolia",
-    type: "evm",
-    testnet: true,
-  },
-  { id: "Arc_Testnet", name: "Arc Testnet", type: "evm", testnet: true },
+  { id: "Arc", name: "Arc", type: "evm", testnet: false },
+  { id: "Ethereum", name: "Ethereum", type: "evm", testnet: false },
+  { id: "Arbitrum", name: "Arbitrum", type: "evm", testnet: false },
 ];
 
 type BridgeStepSummary = {
@@ -65,8 +61,8 @@ function isValidAmount(amount: string): boolean {
 
 export function BridgeForm() {
   const [chains, setChains] = useState<BridgeChainOption[]>(FALLBACK_CHAINS);
-  const [fromChain, setFromChain] = useState("Ethereum_Sepolia");
-  const [toChain, setToChain] = useState("Arc_Testnet");
+  const [fromChain, setFromChain] = useState("Ethereum");
+  const [toChain, setToChain] = useState("Arc");
   const [amount, setAmount] = useState("");
   const [loading, setLoading] = useState(false);
   const [steps, setSteps] = useState<BridgeStepSummary[]>([]);
@@ -76,13 +72,22 @@ export function BridgeForm() {
     fetch("/api/bridge")
       .then((response) => response.json())
       .then((data: { chains?: BridgeChainOption[] }) => {
-        if (cancelled || !Array.isArray(data.chains) || data.chains.length === 0) {
-          return;
-        }
-        setChains(data.chains);
+        if (cancelled || !Array.isArray(data.chains)) return;
+        const allowed = new Set(FALLBACK_CHAINS.map((chain) => chain.id));
+        const mainnet = data.chains.filter(
+          (chain) => chain.testnet !== true && allowed.has(chain.id)
+        );
+        if (mainnet.length === 0) return;
+        setChains(mainnet);
+        setFromChain((current) =>
+          mainnet.some((chain) => chain.id === current) ? current : "Ethereum"
+        );
+        setToChain((current) =>
+          mainnet.some((chain) => chain.id === current) ? current : "Arc"
+        );
       })
       .catch(() => {
-        // Keep the Sepolia ↔ Arc fallback when the chain list cannot load.
+        // Keep the Arc, Ethereum, and Arbitrum fallback when the chain list cannot load.
       });
     return () => {
       cancelled = true;
@@ -177,10 +182,8 @@ export function BridgeForm() {
         <AlertCircleIcon className="h-4 w-4" />
         <AlertTitle>CCTP bridge (App Kit)</AlertTitle>
         <AlertDescription>
-          Uses the server private-key adapter. One EVM key covers every EVM
-          chain. Solana routes also need SOLANA_PRIVATE_KEY. Fund USDC on the
-          source chain and native gas on both sides. Testnet routes use SLOW
-          CCTP speed.
+          Uses the server private-key adapter on Arc, Ethereum, and Arbitrum.
+          Fund USDC on the source chain and native gas on both sides.
         </AlertDescription>
       </Alert>
 

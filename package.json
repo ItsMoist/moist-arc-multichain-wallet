@@ -7,7 +7,6 @@
     "lint": "eslint ."
   },
   "dependencies": {
-    "@circle-fin/adapter-solana": "^1.8.5",
     "@circle-fin/adapter-viem-v2": "^1.20.5",
     "@circle-fin/app-kit": "^1.23.2",
     "@circle-fin/developer-controlled-wallets": "^10.0.1",

@@ -17,20 +17,18 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { listAppKitChains } from "@/lib/circle/app-kit";
+import { listBridgeChains } from "@/lib/circle/app-kit";
 import {
+  BRIDGE_DIRECTIONS,
   bridgeUsdc,
   type BridgeDirection,
 } from "@/lib/circle/bridge";
 
-const VALID_DIRECTIONS: BridgeDirection[] = [
-  "sepolia-to-arc",
-  "arc-to-sepolia",
-];
+const VALID_DIRECTIONS = Object.keys(BRIDGE_DIRECTIONS) as BridgeDirection[];
 
 export async function GET() {
   return NextResponse.json({
-    chains: listAppKitChains().filter((chain) => chain.bridgeable),
+    chains: listBridgeChains(),
   });
 }
 
@@ -63,7 +61,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         {
           error:
-            "Provide from and to chain ids, or direction sepolia-to-arc / arc-to-sepolia",
+            "Provide from and to among Arc, Ethereum, and Arbitrum",
         },
         { status: 400 }
       );

@@ -20,18 +20,14 @@ import { NextRequest, NextResponse } from "next/server";
 import { isAddress, type Address } from "viem";
 import type { SendParams } from "@circle-fin/app-kit";
 import {
-  adapterForAppKitChain,
+  BRIDGE_CHAIN_IDS,
+  createAppKitAdapter,
   getAppKit,
-  listAppKitChains,
-  resolveAppKitChain,
+  resolveBridgeChain,
 } from "@/lib/circle/app-kit";
 import { createClient } from "@/lib/supabase/server";
 
 const TOKEN_ALIASES = ["USDC", "USDT", "NATIVE", "EURC"] as const;
-
-function isSolanaAddress(value: string): boolean {
-  return /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(value);
-}
 
 export async function POST(req: NextRequest) {
   const supabase = await createClient();
@@ -54,20 +50,18 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const resolvedChain = resolveAppKitChain(chain);
-    if (!resolvedChain) {
+    const resolvedChain = resolveBridgeChain(String(chain));
+    if (!resolvedChain || resolvedChain.isTestnet) {
       return NextResponse.json(
         {
-          error: `Unknown chain: ${chain}`,
-          chains: listAppKitChains().map((item) => item.id),
+          error: `Chain must be one of: ${BRIDGE_CHAIN_IDS.join(", ")}`,
+          chains: [...BRIDGE_CHAIN_IDS],
         },
         { status: 400 }
       );
     }
 
-    const validRecipient =
-      resolvedChain.type === "solana" ? isSolanaAddress(to) : isAddress(to);
-    if (!validRecipient) {
+    if (!isAddress(to)) {
       return NextResponse.json(
         { error: `Invalid recipient address: ${to}` },
         { status: 400 }
@@ -75,12 +69,7 @@ export async function POST(req: NextRequest) {
     }
 
     const isTokenAlias = (TOKEN_ALIASES as readonly string[]).includes(token);
-    const validToken =
-      isTokenAlias ||
-      (resolvedChain.type === "solana"
-        ? isSolanaAddress(token)
-        : isAddress(token));
-    if (!validToken) {
+    if (!isTokenAlias && !isAddress(token)) {
       return NextResponse.json(
         { error: `Invalid token: ${token}` },
         { status: 400 }
@@ -95,7 +84,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const adapter = adapterForAppKitChain(resolvedChain);
+    const adapter = createAppKitAdapter();
     const appKit = getAppKit();
 
     const sendParams: SendParams = {

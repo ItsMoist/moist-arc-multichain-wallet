@@ -18,20 +18,23 @@
 
 import { AppKit, isRetryableError } from "@circle-fin/app-kit";
 import {
-  adapterForAppKitChain,
+  createAppKitAdapter,
   getAppKit,
-  resolveAppKitChain,
+  resolveBridgeChain,
 } from "@/lib/circle/app-kit";
 
 type BridgeChain = Parameters<AppKit["bridge"]>[0]["from"]["chain"];
 
-export type BridgeDirection = "sepolia-to-arc" | "arc-to-sepolia";
+export const BRIDGE_DIRECTIONS = {
+  "ethereum-to-arc": { from: "Ethereum", to: "Arc" },
+  "arc-to-ethereum": { from: "Arc", to: "Ethereum" },
+  "ethereum-to-arbitrum": { from: "Ethereum", to: "Arbitrum" },
+  "arbitrum-to-ethereum": { from: "Arbitrum", to: "Ethereum" },
+  "arc-to-arbitrum": { from: "Arc", to: "Arbitrum" },
+  "arbitrum-to-arc": { from: "Arbitrum", to: "Arc" },
+} as const;
 
-const LEGACY_DIRECTIONS: Record<BridgeDirection, { from: string; to: string }> =
-  {
-    "sepolia-to-arc": { from: "Ethereum_Sepolia", to: "Arc_Testnet" },
-    "arc-to-sepolia": { from: "Arc_Testnet", to: "Ethereum_Sepolia" },
-  };
+export type BridgeDirection = keyof typeof BRIDGE_DIRECTIONS;
 
 export type BridgeStepSummary = {
   name: string;
@@ -105,9 +108,9 @@ export async function bridgeUsdc(params: {
     return { success: false, error: "Amount must be a positive number" };
   }
 
-  const legacy = params.direction ? LEGACY_DIRECTIONS[params.direction] : undefined;
-  const fromId = params.from ?? legacy?.from;
-  const toId = params.to ?? legacy?.to;
+  const mapped = params.direction ? BRIDGE_DIRECTIONS[params.direction] : undefined;
+  const fromId = params.from ?? mapped?.from;
+  const toId = params.to ?? mapped?.to;
   if (!fromId || !toId) {
     return { success: false, error: "Missing source or destination chain" };
   }
@@ -115,12 +118,12 @@ export async function bridgeUsdc(params: {
     return { success: false, error: "Source and destination must differ" };
   }
 
-  const fromChain = resolveAppKitChain(fromId);
-  const toChain = resolveAppKitChain(toId);
+  const fromChain = resolveBridgeChain(fromId);
+  const toChain = resolveBridgeChain(toId);
   if (!fromChain || !toChain) {
     return {
       success: false,
-      error: `Unknown chain. Use an App Kit chain id such as Ethereum, Arc, or Solana.`,
+      error: "Bridge supports Arc, Ethereum, and Arbitrum only.",
     };
   }
   if (fromChain.cctp == null || toChain.cctp == null) {
@@ -130,14 +133,9 @@ export async function bridgeUsdc(params: {
     };
   }
 
-  let fromAdapter;
-  let toAdapter;
+  let adapter;
   try {
-    fromAdapter = adapterForAppKitChain(fromChain);
-    toAdapter =
-      fromChain.type === toChain.type
-        ? fromAdapter
-        : adapterForAppKitChain(toChain);
+    adapter = createAppKitAdapter();
   } catch (error) {
     const message =
       error instanceof Error ? error.message : "Failed to create wallet adapter";
@@ -148,13 +146,12 @@ export async function bridgeUsdc(params: {
 
   try {
     let result = await kit.bridge({
-      from: { adapter: fromAdapter, chain: fromChain as BridgeChain },
-      to: { adapter: toAdapter, chain: toChain as BridgeChain },
+      from: { adapter, chain: fromChain as BridgeChain },
+      to: { adapter, chain: toChain as BridgeChain },
       amount,
       token: "USDC",
       config: {
-        // Prefer SLOW on testnet so small faucet amounts avoid FAST fee reverts.
-        transferSpeed: fromChain.isTestnet || toChain.isTestnet ? "SLOW" : "FAST",
+        transferSpeed: "FAST",
       },
     });
 
@@ -162,8 +159,8 @@ export async function bridgeUsdc(params: {
       const failedStep = result.steps.find((step) => step.error);
       if (failedStep?.error && isRetryableError(failedStep.error)) {
         result = await kit.retryBridge(result, {
-          from: fromAdapter,
-          to: toAdapter,
+          from: adapter,
+          to: adapter,
         });
       }
     }
