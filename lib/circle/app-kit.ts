@@ -39,7 +39,6 @@ const DEFAULT_RPC_BY_CHAIN_ID: Record<number, string> = {
 function resolveRpcUrl(chain: { id?: number; name?: string }): string | undefined {
   const chainId = chain.id;
   const chainName = chain.name ?? "";
-  const alchemyKey = process.env.ALCHEMY_KEY;
 
   const isSepolia =
     chainId === EthereumSepolia.chainId ||
@@ -48,9 +47,6 @@ function resolveRpcUrl(chain: { id?: number; name?: string }): string | undefine
   if (isSepolia) {
     if (process.env.ETHEREUM_SEPOLIA_RPC_URL) {
       return process.env.ETHEREUM_SEPOLIA_RPC_URL;
-    }
-    if (alchemyKey) {
-      return `https://eth-sepolia.g.alchemy.com/v2/${alchemyKey}`;
     }
     return DEFAULT_RPC_BY_CHAIN_ID[EthereumSepolia.chainId];
   }
@@ -62,9 +58,6 @@ function resolveRpcUrl(chain: { id?: number; name?: string }): string | undefine
   if (isArcTestnet) {
     if (process.env.ARC_TESTNET_RPC_URL) {
       return process.env.ARC_TESTNET_RPC_URL;
-    }
-    if (alchemyKey) {
-      return `https://arc-testnet.g.alchemy.com/v2/${alchemyKey}`;
     }
     return DEFAULT_RPC_BY_CHAIN_ID[ArcTestnet.chainId];
   }
