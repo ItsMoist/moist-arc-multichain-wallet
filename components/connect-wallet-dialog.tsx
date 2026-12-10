@@ -29,6 +29,7 @@ import {
 } from "@/components/ui/dialog";
 import { useConnect } from "wagmi";
 import { Loader2 } from "lucide-react";
+import { readApiError } from "@/lib/read-api-error";
 import { createClient } from "@/lib/supabase/client";
 
 export function ConnectDialog({ children }: { children: React.ReactNode }) {
@@ -61,8 +62,9 @@ export function ConnectDialog({ children }: { children: React.ReactNode }) {
         body: JSON.stringify({ entityName: user.email }),
       });
       if (!walletSetResponse.ok) {
-        const { error } = await walletSetResponse.json();
-        throw new Error(error || "Failed to create wallet set.");
+        throw new Error(
+          await readApiError(walletSetResponse, "Failed to create wallet set."),
+        );
       }
       const createdWalletSet = await walletSetResponse.json();
 
@@ -73,8 +75,9 @@ export function ConnectDialog({ children }: { children: React.ReactNode }) {
         body: JSON.stringify({ walletSetId: createdWalletSet.id }),
       });
       if (!walletResponse.ok) {
-        const { error } = await walletResponse.json();
-        throw new Error(error || "Failed to create wallet.");
+        throw new Error(
+          await readApiError(walletResponse, "Failed to create wallet."),
+        );
       }
       const createdWallet = await walletResponse.json();
 
@@ -94,8 +97,10 @@ export function ConnectDialog({ children }: { children: React.ReactNode }) {
       // Success
       setOpen(false);
       window.location.reload(); // Reload to reflect the new wallet in the dashboard
-    } catch (error: any) {
-      setCircleWalletError(error.message);
+    } catch (error: unknown) {
+      setCircleWalletError(
+        error instanceof Error ? error.message : "Failed to create wallet set.",
+      );
     } finally {
       setIsCreatingCircleWallet(false);
     }
