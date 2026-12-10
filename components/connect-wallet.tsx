@@ -97,7 +97,7 @@ export function ConnectWallet({ onAccountsChange }: { onAccountsChange?: (accoun
 
       // Show success message with onboarding info
       toast.success("Circle Wallet Created!", {
-        description: "Your wallet is ready on Arc, Ethereum, and Arbitrum.",
+        description: "Your wallet is ready on Arc, Ethereum, Arbitrum, and Base.",
         duration: 5000,
       });
 

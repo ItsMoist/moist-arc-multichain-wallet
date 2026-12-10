@@ -128,7 +128,7 @@ export async function POST(req: NextRequest) {
 
     const walletSetId = walletSetResponse.data.walletSet.id;
 
-    // Create one SCA wallet on Arc, Ethereum, and Arbitrum mainnet.
+    // Create one SCA wallet on Arc, Ethereum, Arbitrum, and Base mainnet.
     const walletsResponse = await circleDeveloperSdk.createWallets({
       accountType: "SCA",
       blockchains: CIRCLE_EVM_MAINNET_BLOCKCHAINS,
@@ -148,7 +148,7 @@ export async function POST(req: NextRequest) {
       wallet_set_id: walletSetId,
       wallet_address: wallet.address,
       address: wallet.address,
-      blockchain: "MULTICHAIN", // One address on Arc, Ethereum, and Arbitrum
+      blockchain: "MULTICHAIN", // One address on Arc, Ethereum, Arbitrum, and Base
       type: "sca",
       name: "Multichain Wallet",
     }];

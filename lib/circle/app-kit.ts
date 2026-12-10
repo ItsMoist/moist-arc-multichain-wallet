@@ -18,7 +18,7 @@
 
 import { createViemAdapterFromPrivateKey } from "@circle-fin/adapter-viem-v2";
 import { AppKit } from "@circle-fin/app-kit";
-import { Arc, Arbitrum, Ethereum } from "@circle-fin/app-kit/chains";
+import { Arc, Arbitrum, Base, Ethereum } from "@circle-fin/app-kit/chains";
 import { createPublicClient, createWalletClient, http, type Hex } from "viem";
 
 type AppKitViemAdapter = ReturnType<typeof createViemAdapterFromPrivateKey>;
@@ -46,15 +46,15 @@ function isMainnetEvmChain(value: unknown): value is MainnetEvmChain {
 }
 
 /** Chains the local send and bridge flows accept. */
-export const LOCAL_APP_CHAINS = ["Arc", "Ethereum", "Arbitrum"] as const;
+export const LOCAL_APP_CHAINS = ["Arc", "Ethereum", "Arbitrum", "Base"] as const;
 
 export type LocalAppChainId = (typeof LOCAL_APP_CHAINS)[number];
 
-const ADAPTER_CHAIN_DEFS = [Arc, Ethereum, Arbitrum] as const;
+const ADAPTER_CHAIN_DEFS = [Arc, Ethereum, Arbitrum, Base] as const;
 
-/** Arc, Ethereum, and Arbitrum mainnet only. */
+/** Arc, Ethereum, Arbitrum, and Base mainnet only. */
 export const MAINNET_EVM_CHAINS: MainnetEvmChain[] = ADAPTER_CHAIN_DEFS.filter(
-  (chain): chain is MainnetEvmChain =>
+  (chain) =>
     isMainnetEvmChain(chain) &&
     (LOCAL_APP_CHAINS as readonly string[]).includes(chain.chain)
 );
@@ -71,7 +71,7 @@ function assertMainnetEvmChains(chains: readonly MainnetEvmChain[]) {
 
   if (chains.length !== LOCAL_APP_CHAINS.length) {
     throw new Error(
-      "Viem adapter must list Arc, Ethereum, and Arbitrum mainnet only"
+      "Viem adapter must list Arc, Ethereum, Arbitrum, and Base mainnet only"
     );
   }
 
@@ -82,14 +82,16 @@ function assertMainnetEvmChains(chains: readonly MainnetEvmChain[]) {
   }
 }
 
-function envOverride(name: "ETH_RPC_URL" | "ARC_RPC_URL"): string | undefined {
+function envOverride(
+  name: "ETH_RPC_URL" | "ARC_RPC_URL" | "BASE_RPC_URL"
+): string | undefined {
   const value = process.env[name]?.trim();
   return value ? value : undefined;
 }
 
 /** Alchemy host for a chain. An empty key must not be interpolated into a URL. */
 function alchemyRpc(
-  host: "eth-mainnet" | "arb-mainnet" | "arc-mainnet"
+  host: "eth-mainnet" | "arb-mainnet" | "arc-mainnet" | "base-mainnet"
 ): string | undefined {
   const key = process.env.ALCHEMY_KEY?.trim();
   if (!key) return undefined;
@@ -124,8 +126,16 @@ function resolveRpcUrl(chain: { id?: number; name?: string }): string {
     return alchemyRpc("arb-mainnet") ?? "https://arb1.arbitrum.io/rpc";
   }
 
+  if (chainId === Base.chainId || chainName === Base.name) {
+    return (
+      envOverride("BASE_RPC_URL") ??
+      alchemyRpc("base-mainnet") ??
+      "https://mainnet.base.org"
+    );
+  }
+
   throw new Error(
-    `No RPC configured for ${chainName || chainId || "unknown chain"}. Adapter supports Arc, Ethereum, and Arbitrum mainnet only.`
+    `No RPC configured for ${chainName || chainId || "unknown chain"}. Adapter supports Arc, Ethereum, Arbitrum, and Base mainnet only.`
   );
 }
 
@@ -186,10 +196,11 @@ export function resolveLocalAppChain(
 
 /**
  * One Viem adapter from a single EVM private key.
- * `capabilities.supportedChains` is Arc, Ethereum, and Arbitrum mainnet only.
- * ETH_RPC_URL and ARC_RPC_URL override Ethereum and Arc when set. When
- * ALCHEMY_KEY is set it is the default RPC host for those three chains. An
- * empty key is not interpolated. Public RPC fallbacks exist only for them.
+ * `capabilities.supportedChains` is Arc, Ethereum, Arbitrum, and Base mainnet.
+ * ETH_RPC_URL, ARC_RPC_URL, and BASE_RPC_URL override Ethereum, Arc, and Base
+ * when set. When ALCHEMY_KEY is set it is the default RPC host for those
+ * chains. An empty key is not interpolated. Public RPC fallbacks exist only
+ * for them.
  */
 export function createAppKitAdapter(privateKey?: string): AppKitViemAdapter {
   assertMainnetEvmChains(MAINNET_EVM_CHAINS);

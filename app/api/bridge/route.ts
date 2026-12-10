@@ -78,7 +78,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         {
           error:
-            "Provide from and to as Arc, Ethereum, or Arbitrum, or a mainnet direction such as arc-to-ethereum",
+            "Provide from and to as Arc, Ethereum, Arbitrum, or Base, or a mainnet direction such as arc-to-ethereum",
         },
         { status: 400 }
       );

@@ -546,7 +546,7 @@ export function WalletDashboard() {
               <CardTitle>Actions</CardTitle>
               <CardDescription>
                 Manage your unified balance, send or transfer across Arc,
-                Ethereum, and Arbitrum, or bridge mainnet USDC.
+                Ethereum, Arbitrum, and Base, or bridge mainnet USDC.
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -673,7 +673,7 @@ export function WalletDashboard() {
             <CardHeader>
               <CardTitle>Mainnet USDC</CardTitle>
               <CardDescription>
-                Arc, Ethereum, and Arbitrum.
+                Arc, Ethereum, Arbitrum, and Base.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -681,8 +681,8 @@ export function WalletDashboard() {
                 <AlertCircleIcon className="h-4 w-4" />
                 <AlertTitle>Gas</AlertTitle>
                 <AlertDescription>
-                  Arc charges gas in USDC. Ethereum and Arbitrum charge gas in ETH.
-                  Send or bridge mainnet USDC on those three chains.
+                  Arc charges gas in USDC. Ethereum, Arbitrum, and Base charge gas in ETH.
+                  Send or bridge mainnet USDC on those chains.
                 </AlertDescription>
               </Alert>
               <div className="flex flex-wrap gap-2">

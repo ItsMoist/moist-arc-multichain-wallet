@@ -132,9 +132,9 @@ export function SendForm({
         <AlertCircleIcon className="h-4 w-4" />
         <AlertTitle>Send USDC (App Kit)</AlertTitle>
         <AlertDescription>
-          Mainnet USDC on Arc, Ethereum, or Arbitrum. Uses the server
-          private-key adapter. Arc gas is USDC. Ethereum and Arbitrum gas is
-          ETH.
+          Mainnet USDC on Arc, Ethereum, Arbitrum, or Base. Uses the server
+          private-key adapter. Arc gas is USDC. Ethereum, Arbitrum, and Base
+          gas is ETH.
         </AlertDescription>
       </Alert>
 

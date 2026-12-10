@@ -32,6 +32,12 @@ export const BRIDGE_DIRECTIONS = {
   "arbitrum-to-arc": { from: "Arbitrum", to: "Arc" },
   "ethereum-to-arbitrum": { from: "Ethereum", to: "Arbitrum" },
   "arbitrum-to-ethereum": { from: "Arbitrum", to: "Ethereum" },
+  "arc-to-base": { from: "Arc", to: "Base" },
+  "base-to-arc": { from: "Base", to: "Arc" },
+  "ethereum-to-base": { from: "Ethereum", to: "Base" },
+  "base-to-ethereum": { from: "Base", to: "Ethereum" },
+  "arbitrum-to-base": { from: "Arbitrum", to: "Base" },
+  "base-to-arbitrum": { from: "Base", to: "Arbitrum" },
 } as const;
 
 export type BridgeDirection = keyof typeof BRIDGE_DIRECTIONS;
@@ -130,7 +136,7 @@ export async function bridgeUsdc(params: {
     return {
       success: false,
       error:
-        "Bridge supports mainnet Arc, Ethereum, and Arbitrum only.",
+        "Bridge supports mainnet Arc, Ethereum, Arbitrum, and Base only.",
     };
   }
   if (fromChain.cctp == null || toChain.cctp == null) {

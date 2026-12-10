@@ -45,6 +45,7 @@ const MAINNET_BRIDGE_IDS = new Set<SupportedChain>([
   "Arc",
   "Ethereum",
   "Arbitrum",
+  "Base",
 ]);
 
 const FALLBACK_CHAINS: BridgeChainOption[] = SUPPORTED_CHAINS.filter((chain) =>
@@ -74,7 +75,7 @@ function mainnetOptions(chains: BridgeChainOption[]): BridgeChainOption[] {
     (chain) =>
       chain.type === "evm" &&
       chain.testnet === false &&
-      MAINNET_BRIDGE_IDS.has(chain.id as "Arc" | "Ethereum" | "Arbitrum")
+      MAINNET_BRIDGE_IDS.has(chain.id as SupportedChain)
   );
   return filtered.length > 0 ? filtered : FALLBACK_CHAINS;
 }
@@ -192,9 +193,9 @@ export function BridgeForm() {
         <AlertCircleIcon className="h-4 w-4" />
         <AlertTitle>CCTP bridge (App Kit)</AlertTitle>
         <AlertDescription>
-          Mainnet USDC between Arc, Ethereum, and Arbitrum. Uses the server
+          Mainnet USDC between Arc, Ethereum, Arbitrum, and Base. Uses the server
           private-key adapter. Fund USDC on the source chain. Arc gas is USDC.
-          Ethereum and Arbitrum gas is ETH.
+          Ethereum, Arbitrum, and Base gas is ETH.
         </AlertDescription>
       </Alert>
 

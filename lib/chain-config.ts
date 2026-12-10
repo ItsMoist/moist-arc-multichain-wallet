@@ -16,7 +16,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-export type MainnetChain = "Arc" | "Ethereum" | "Arbitrum";
+export type MainnetChain = "Arc" | "Ethereum" | "Arbitrum" | "Base";
 
 export type SupportedChain = MainnetChain;
 
@@ -24,30 +24,35 @@ export const MAINNET_CHAIN_IDS = {
   arc: 5042,
   ethereum: 1,
   arbitrum: 42161,
+  base: 8453,
 } as const;
 
 export const APP_KIT_CHAIN_IDS = {
   arc: "Arc",
   ethereum: "Ethereum",
   arbitrum: "Arbitrum",
+  base: "Base",
 } as const satisfies Record<keyof typeof MAINNET_CHAIN_IDS, MainnetChain>;
 
 export const CHAIN_NAMES: Record<SupportedChain, string> = {
   Arc: "Arc",
   Ethereum: "Ethereum",
   Arbitrum: "Arbitrum",
+  Base: "Base",
 };
 
 export const NATIVE_TOKENS: Record<SupportedChain, string> = {
   Arc: "USDC",
   Ethereum: "ETH",
   Arbitrum: "ETH",
+  Base: "ETH",
 };
 
 export const SUPPORTED_CHAINS: Array<{ value: SupportedChain; label: string }> = [
   { value: "Arc", label: "Arc" },
   { value: "Ethereum", label: "Ethereum" },
   { value: "Arbitrum", label: "Arbitrum" },
+  { value: "Base", label: "Base" },
 ];
 
 export interface ChainBalance {

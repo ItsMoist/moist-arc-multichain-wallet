@@ -17,7 +17,7 @@
  */
 
 /**
- * Creates EOA wallets for Gateway signing on Arc, Ethereum, and Arbitrum mainnet.
+ * Creates EOA wallets for Gateway signing on Arc, Ethereum, Arbitrum, and Base mainnet.
  * Circle derives the same address on each of those EVM chains.
  * These wallets sign Gateway burn intents and must deposit funds to Gateway.
  */
@@ -37,7 +37,7 @@ export interface GatewayEOAWallet {
 }
 
 /**
- * Create one EOA wallet on Arc, Ethereum, and Arbitrum mainnet.
+ * Create one EOA wallet on Arc, Ethereum, Arbitrum, and Base mainnet.
  * Circle derives the same address on each of those chains.
  */
 export async function generateGatewayEOAWallet(walletSetId: string): Promise<GatewayEOAWallet> {
@@ -69,7 +69,7 @@ export async function generateGatewayEOAWallet(walletSetId: string): Promise<Gat
 }
 
 /**
- * Create a Gateway EOA wallet for a user on Arc, Ethereum, and Arbitrum.
+ * Create a Gateway EOA wallet for a user on Arc, Ethereum, Arbitrum, and Base.
  */
 export async function storeGatewayEOAWalletForUser(userId: string, walletSetId: string) {
   const supabase = await createClient();
@@ -83,7 +83,7 @@ export async function storeGatewayEOAWalletForUser(userId: string, walletSetId: 
     name: wallet.name,
     address: wallet.address,
     wallet_address: wallet.address, // For compatibility with existing schema
-    blockchain: "MULTICHAIN", // One address on Arc, Ethereum, and Arbitrum
+    blockchain: "MULTICHAIN", // One address on Arc, Ethereum, Arbitrum, and Base
     type: "gateway_signer",
     circle_wallet_id: wallet.walletId,
     wallet_set_id: walletSetId,
