@@ -23,17 +23,25 @@ import {
 } from "@/lib/circle/sdk";
 import { createClient } from "@/lib/supabase/server";
 import {
-  circleCredentialErrorMessage,
   formatCircleClientError,
   isCircleHttpError,
   redactCircleSecrets,
 } from "@/lib/circle/credentials";
+import { getCircleWalletsAppKitAdapter } from "@/lib/circle/circle-wallets-adapter";
 
 function missingCircleCredentialResponse() {
-  const error = circleCredentialErrorMessage();
-  if (!error) return null;
-  console.error(`Wallet set creation failed: ${error}`);
-  return NextResponse.json({ error }, { status: 500 });
+  try {
+    getCircleWalletsAppKitAdapter();
+    return null;
+  } catch (error) {
+    const message = redactCircleSecrets(
+      error instanceof Error
+        ? error.message
+        : "Circle credentials are not configured.",
+    );
+    console.error(`Wallet set creation failed: ${message}`);
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
 }
 
 function walletSetFailureResponse(error: unknown) {

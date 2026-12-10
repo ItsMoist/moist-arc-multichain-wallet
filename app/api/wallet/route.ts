@@ -22,17 +22,23 @@ import {
   circleDeveloperSdk,
 } from "@/lib/circle/sdk";
 import {
-  circleCredentialErrorMessage,
   formatCircleClientError,
   isCircleHttpError,
   redactCircleSecrets,
 } from "@/lib/circle/credentials";
+import { getCircleWalletsAppKitAdapter } from "@/lib/circle/circle-wallets-adapter";
 
 export async function POST(req: NextRequest) {
-  const credentialError = circleCredentialErrorMessage();
-  if (credentialError) {
-    console.error(`Wallet creation failed: ${credentialError}`);
-    return NextResponse.json({ error: credentialError }, { status: 500 });
+  try {
+    getCircleWalletsAppKitAdapter();
+  } catch (error) {
+    const message = redactCircleSecrets(
+      error instanceof Error
+        ? error.message
+        : "Circle credentials are not configured.",
+    );
+    console.error(`Wallet creation failed: ${message}`);
+    return NextResponse.json({ error: message }, { status: 500 });
   }
 
   try {

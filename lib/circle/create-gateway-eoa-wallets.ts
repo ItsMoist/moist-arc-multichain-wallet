@@ -23,7 +23,7 @@
  */
 
 import { createClient } from "@/lib/supabase/server";
-import { circleCredentialErrorMessage } from "@/lib/circle/credentials";
+import { getCircleWalletsAppKitAdapter } from "@/lib/circle/circle-wallets-adapter";
 import {
   CIRCLE_EVM_MAINNET_BLOCKCHAINS,
   circleDeveloperSdk,
@@ -41,10 +41,7 @@ export interface GatewayEOAWallet {
  * Circle derives the same address on each of those chains.
  */
 export async function generateGatewayEOAWallet(walletSetId: string): Promise<GatewayEOAWallet> {
-  const credentialError = circleCredentialErrorMessage();
-  if (credentialError) {
-    throw new Error(credentialError);
-  }
+  getCircleWalletsAppKitAdapter();
 
   const response = await circleDeveloperSdk.createWallets({
     walletSetId,
