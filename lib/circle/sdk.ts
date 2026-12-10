@@ -16,7 +16,20 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { initiateDeveloperControlledWalletsClient } from "@circle-fin/developer-controlled-wallets";
+import {
+  Blockchain,
+  initiateDeveloperControlledWalletsClient,
+} from "@circle-fin/developer-controlled-wallets";
+
+/**
+ * Circle Developer Controlled Wallets mainnet ids for the app's EVM chains:
+ * Arc (`Blockchain.Arc`), Ethereum (`Blockchain.Eth`), and Arbitrum (`Blockchain.Arb`).
+ */
+export const CIRCLE_EVM_MAINNET_BLOCKCHAINS: Blockchain[] = [
+  Blockchain.Arc,
+  Blockchain.Eth,
+  Blockchain.Arb,
+];
 
 // Initialize Circle client
 export const circleDeveloperSdk = initiateDeveloperControlledWalletsClient({

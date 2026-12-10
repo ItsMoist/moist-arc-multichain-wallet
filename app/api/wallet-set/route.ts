@@ -17,14 +17,55 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { circleDeveloperSdk } from "@/lib/circle/sdk";
+import {
+  CIRCLE_EVM_MAINNET_BLOCKCHAINS,
+  circleDeveloperSdk,
+} from "@/lib/circle/sdk";
 import { createClient } from "@/lib/supabase/server";
+import {
+  circleCredentialErrorMessage,
+  formatCircleClientError,
+  isCircleHttpError,
+  redactCircleSecrets,
+} from "@/lib/circle/credentials";
+
+function missingCircleCredentialResponse() {
+  const error = circleCredentialErrorMessage();
+  if (!error) return null;
+  console.error(`Wallet set creation failed: ${error}`);
+  return NextResponse.json({ error }, { status: 500 });
+}
+
+function walletSetFailureResponse(error: unknown) {
+  if (isCircleHttpError(error)) {
+    const formatted = formatCircleClientError(error);
+    console.error(`Wallet set creation failed: ${formatted.error}`);
+    return NextResponse.json(formatted, { status: 500 });
+  }
+
+  const message =
+    error instanceof Error
+      ? redactCircleSecrets(error.message)
+      : "Failed to create wallet set";
+  console.error(`Wallet set creation failed: ${message}`);
+  return NextResponse.json(
+    { error: message || "Failed to create wallet set" },
+    { status: 500 },
+  );
+}
 
 export async function PUT(req: NextRequest) {
-  try {
-    const { entityName } = await req.json();
+  const credentials = missingCircleCredentialResponse();
+  if (credentials) return credentials;
 
-    if (!entityName.trim()) {
+  try {
+    const body = await req.json().catch(() => null);
+    const entityName =
+      body && typeof body === "object" && "entityName" in body && typeof body.entityName === "string"
+        ? body.entityName.trim()
+        : "";
+
+    if (!entityName) {
       return NextResponse.json(
         { error: "entityName is required" },
         { status: 400 }
@@ -35,20 +76,16 @@ export async function PUT(req: NextRequest) {
       name: entityName,
     });
 
-    if (!response.data) {
+    if (!response.data?.walletSet) {
       return NextResponse.json(
-        "The response did not include a valid wallet set",
+        { error: "The response did not include a valid wallet set" },
         { status: 500 }
       );
     }
 
     return NextResponse.json({ ...response.data.walletSet }, { status: 201 });
-  } catch (error: any) {
-    console.error(`Wallet set creation failed: ${error.message}`);
-    return NextResponse.json(
-      { error: "Failed to create wallet set" },
-      { status: 500 }
-    );
+  } catch (error: unknown) {
+    return walletSetFailureResponse(error);
   }
 }
 
@@ -77,6 +114,9 @@ export async function POST(req: NextRequest) {
       });
     }
 
+    const credentials = missingCircleCredentialResponse();
+    if (credentials) return credentials;
+
     // Create wallet set
     const walletSetResponse = await circleDeveloperSdk.createWalletSet({
       name: `User ${user.id.substring(0, 8)} - Wallet Set`,
@@ -88,11 +128,10 @@ export async function POST(req: NextRequest) {
 
     const walletSetId = walletSetResponse.data.walletSet.id;
 
-    // Create multichain SCA wallet on ALL supported chains
-    // This ensures Circle SDK recognizes the wallet on each chain for transactions
+    // Create one SCA wallet on Arc, Ethereum, and Arbitrum mainnet.
     const walletsResponse = await circleDeveloperSdk.createWallets({
       accountType: "SCA",
-      blockchains: ["ARC-TESTNET", "BASE-SEPOLIA", "AVAX-FUJI"], // Create on all chains
+      blockchains: CIRCLE_EVM_MAINNET_BLOCKCHAINS,
       count: 1,
       walletSetId,
     });
@@ -109,7 +148,7 @@ export async function POST(req: NextRequest) {
       wallet_set_id: walletSetId,
       wallet_address: wallet.address,
       address: wallet.address,
-      blockchain: "MULTICHAIN", // Indicates it works across all chains
+      blockchain: "MULTICHAIN", // One address on Arc, Ethereum, and Arbitrum
       type: "sca",
       name: "Multichain Wallet",
     }];
@@ -128,11 +167,7 @@ export async function POST(req: NextRequest) {
       walletSetId,
       wallets: walletRecords,
     });
-  } catch (error: any) {
-    console.error("Wallet set creation failed:", error);
-    return NextResponse.json(
-      { error: error.message || "Failed to create wallet set" },
-      { status: 500 }
-    );
+  } catch (error: unknown) {
+    return walletSetFailureResponse(error);
   }
 }

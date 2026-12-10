@@ -26,6 +26,7 @@ import { createClient } from "@/lib/supabase/client";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Loader2, Copy } from "lucide-react";
 import { toast } from "sonner";
+import { readApiError } from "@/lib/read-api-error";
 
 type CircleWallet = {
   wallet_address: string;
@@ -38,9 +39,11 @@ export function ConnectWallet({ onAccountsChange }: { onAccountsChange?: (accoun
   const [circleWallets, setCircleWallets] = useState<CircleWallet[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isCreatingCircleWallet, setIsCreatingCircleWallet] = useState(false);
+  const [createError, setCreateError] = useState<string | null>(null);
 
   const handleCreateCircleWallet = async () => {
     setIsCreatingCircleWallet(true);
+    setCreateError(null);
     const supabase = createClient();
 
     try {
@@ -60,8 +63,9 @@ export function ConnectWallet({ onAccountsChange }: { onAccountsChange?: (accoun
         body: JSON.stringify({ entityName: user.email }),
       });
       if (!walletSetResponse.ok) {
-        const { error } = await walletSetResponse.json();
-        throw new Error(error || "Failed to create wallet set.");
+        throw new Error(
+          await readApiError(walletSetResponse, "Failed to create wallet set."),
+        );
       }
       const createdWalletSet = await walletSetResponse.json();
 
@@ -72,8 +76,9 @@ export function ConnectWallet({ onAccountsChange }: { onAccountsChange?: (accoun
         body: JSON.stringify({ walletSetId: createdWalletSet.id }),
       });
       if (!walletResponse.ok) {
-        const { error } = await walletResponse.json();
-        throw new Error(error || "Failed to create wallet.");
+        throw new Error(
+          await readApiError(walletResponse, "Failed to create wallet."),
+        );
       }
       const createdWallet = await walletResponse.json();
 
@@ -92,11 +97,16 @@ export function ConnectWallet({ onAccountsChange }: { onAccountsChange?: (accoun
 
       // Show success message with onboarding info
       toast.success("Circle Wallet Created!", {
-        description: "Your wallet is ready. To get started, deposit testnet USDC or use our faucet.",
+        description: "Your wallet is ready on Arc, Ethereum, and Arbitrum.",
         duration: 5000,
       });
 
       window.location.reload();
+    } catch (error: unknown) {
+      const message =
+        error instanceof Error ? error.message : "Failed to create wallet set.";
+      setCreateError(message);
+      toast.error(message);
     } finally {
       setIsCreatingCircleWallet(false);
     }
@@ -140,16 +150,23 @@ export function ConnectWallet({ onAccountsChange }: { onAccountsChange?: (accoun
 
   if (!hasAnyWallet) {
     return (
-      <Button
-        className="w-full"
-        onClick={handleCreateCircleWallet}
-        disabled={isCreatingCircleWallet}
-      >
-        {isCreatingCircleWallet && (
-          <Loader2 className="h-4 w-4 animate-spin" />
+      <div className="space-y-2">
+        <Button
+          className="w-full"
+          onClick={handleCreateCircleWallet}
+          disabled={isCreatingCircleWallet}
+        >
+          {isCreatingCircleWallet && (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          )}
+          Create Circle Wallet
+        </Button>
+        {createError && (
+          <p className="text-sm text-red-500" role="alert">
+            {createError}
+          </p>
         )}
-        Create Circle Wallet
-      </Button>
+      </div>
     )
   }
 
