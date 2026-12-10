@@ -19,50 +19,38 @@
 "use client";
 import { WagmiProvider as WagmiCoreProvider, createConfig } from "wagmi";
 import { http } from '@wagmi/core'
-import {
-  mainnet,
-  polygon,
-  arbitrum,
-  arbitrumSepolia,
-  base,
-  baseSepolia,
-  optimism,
-  optimismSepolia,
-  polygonAmoy,
-  sepolia,
-} from "wagmi/chains";
+import { defineChain } from "viem";
+import { mainnet, polygon, arbitrum, base, optimism } from "wagmi/chains";
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useState } from "react";
+import { MAINNET_CHAIN_IDS } from "@/lib/chain-config";
 
-const chains = [
-  mainnet,
-  polygon,
-  arbitrum,
-  arbitrumSepolia,
-  base,
-  baseSepolia,
-  optimism,
-  optimismSepolia,
-  polygonAmoy,
-  sepolia,
-] as const;
+const arc = defineChain({
+  id: MAINNET_CHAIN_IDS.arc,
+  name: "Arc",
+  nativeCurrency: { name: "USDC", symbol: "USDC", decimals: 18 },
+  rpcUrls: {
+    default: { http: ["https://rpc.mainnet.arc.io"] },
+  },
+  blockExplorers: {
+    default: { name: "Arc Explorer", url: "https://explorer.arc.io" },
+  },
+});
+
+const chains = [arc, mainnet, arbitrum, polygon, base, optimism] as const;
 
 const transports = {
-  [mainnet.id]: http(),
+  [arc.id]: http("https://rpc.mainnet.arc.io"),
+  [mainnet.id]: http("https://ethereum-rpc.publicnode.com"),
+  [arbitrum.id]: http("https://arb1.arbitrum.io/rpc"),
   [polygon.id]: http(),
-  [arbitrum.id]: http(),
-  [arbitrumSepolia.id]: http(),
   [base.id]: http(),
-  [baseSepolia.id]: http(),
   [optimism.id]: http(),
-  [optimismSepolia.id]: http(),
-  [polygonAmoy.id]: http(),
-  [sepolia.id]: http(),
 };
 
 const wagmiConfig = createConfig({
-  chains: chains, // Add chains to wagmiConfig
-  transports: transports, // Add transports to wagmiConfig
+  chains: chains,
+  transports: transports,
 });
 
 export function WagmiProvider({ children }: { children: React.ReactNode }) {

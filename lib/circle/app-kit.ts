@@ -19,13 +19,7 @@
 import { createViemAdapterFromPrivateKey } from "@circle-fin/adapter-viem-v2";
 import { AppKit } from "@circle-fin/app-kit";
 import * as appKitChains from "@circle-fin/app-kit/chains";
-import {
-  Arc,
-  ArcTestnet,
-  Arbitrum,
-  Ethereum,
-  EthereumSepolia,
-} from "@circle-fin/app-kit/chains";
+import { Arc, Arbitrum, Ethereum } from "@circle-fin/app-kit/chains";
 import { createPublicClient, createWalletClient, http, type Hex } from "viem";
 
 type AppKitViemAdapter = ReturnType<typeof createViemAdapterFromPrivateKey>;
