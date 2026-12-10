@@ -47,6 +47,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Separator } from "@/components/ui/separator"
 import { TransactionHistory } from "@/components/transaction-history";
 import { BridgeForm } from "@/components/bridge-form";
+import { SendForm } from "@/components/send-form";
 import { toast } from "sonner";
 import { Copy, RefreshCw } from "lucide-react";
 
@@ -144,6 +145,9 @@ export function WalletDashboard() {
   // Deposit state
   const [depositAmount, setDepositAmount] = useState("");
   const [depositLoading, setDepositLoading] = useState(false);
+
+  const [actionTab, setActionTab] = useState("deposit");
+  const [sendChain, setSendChain] = useState<SupportedChain>("Arc");
 
   // Transfer state
   const [sourceChain] = useState<SupportedChain>("Arc");
@@ -541,15 +545,16 @@ export function WalletDashboard() {
             <CardHeader>
               <CardTitle>Actions</CardTitle>
               <CardDescription>
-                Manage your unified balance, transfer across Arc, Ethereum, and
-                Arbitrum, or bridge mainnet USDC.
+                Manage your unified balance, send or transfer across Arc,
+                Ethereum, and Arbitrum, or bridge mainnet USDC.
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <Tabs defaultValue="deposit">
+              <Tabs value={actionTab} onValueChange={setActionTab}>
                 <TabsList className="w-full">
                   <TabsTrigger value="deposit">Deposit</TabsTrigger>
                   <TabsTrigger value="transfer">Transfer</TabsTrigger>
+                  <TabsTrigger value="send">Send</TabsTrigger>
                   <TabsTrigger value="bridge">Bridge</TabsTrigger>
                 </TabsList>
 
@@ -653,6 +658,10 @@ export function WalletDashboard() {
                   </div>
                 </TabsContent>
 
+                <TabsContent value="send" className="pt-6">
+                  <SendForm chain={sendChain} onChainChange={setSendChain} />
+                </TabsContent>
+
                 <TabsContent value="bridge" className="pt-6">
                   <BridgeForm />
                 </TabsContent>
@@ -667,15 +676,33 @@ export function WalletDashboard() {
                 Arc, Ethereum, and Arbitrum.
               </CardDescription>
             </CardHeader>
-            <CardContent>
+            <CardContent className="space-y-4">
               <Alert>
                 <AlertCircleIcon className="h-4 w-4" />
                 <AlertTitle>Gas</AlertTitle>
                 <AlertDescription>
                   Arc charges gas in USDC. Ethereum and Arbitrum charge gas in ETH.
-                  Bridge moves mainnet USDC among those three chains.
+                  Send or bridge mainnet USDC on those three chains.
                 </AlertDescription>
               </Alert>
+              <div className="flex flex-wrap gap-2">
+                {SUPPORTED_CHAINS.map((chain) => (
+                  <Button
+                    key={chain.value}
+                    variant={
+                      actionTab === "send" && sendChain === chain.value
+                        ? "default"
+                        : "outline"
+                    }
+                    onClick={() => {
+                      setSendChain(chain.value);
+                      setActionTab("send");
+                    }}
+                  >
+                    Send on {chain.label}
+                  </Button>
+                ))}
+              </div>
             </CardContent>
           </Card>
 
