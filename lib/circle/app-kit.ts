@@ -208,9 +208,10 @@ export function listBridgeChains(): MainnetChainSummary[] {
  * One Viem adapter from a single EVM private key.
  * `capabilities.supportedChains` is every App Kit chain with type `evm` and
  * `isTestnet: false`, including Arc, Ethereum, and Arbitrum.
- * Ethereum uses ETH_RPC_URL or the public RPC. Arc uses ARC_RPC_URL or the
- * public RPC. Arbitrum uses its public RPC. Every other mainnet EVM chain
- * uses the built-in public RPC.
+ * When ALCHEMY_KEY is set it is the default RPC for Ethereum, Arc, and
+ * Arbitrum. ETH_RPC_URL and ARC_RPC_URL override Ethereum and Arc. If the
+ * key is blank, those chains use the public RPC. Every other mainnet EVM
+ * chain uses the built-in public RPC.
  */
 export function createAppKitAdapter(privateKey?: string) {
   assertMainnetEvmChains(supportedChains);
