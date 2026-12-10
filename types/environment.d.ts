@@ -31,5 +31,7 @@ namespace NodeJS {
     EVM_PRIVATE_KEY?: string
     ETH_RPC_URL?: string
     ARC_RPC_URL?: string
+    ETHEREUM_SEPOLIA_RPC_URL?: string
+    ARC_TESTNET_RPC_URL?: string
   }
 }
