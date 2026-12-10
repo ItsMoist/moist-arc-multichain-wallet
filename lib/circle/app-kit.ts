@@ -19,7 +19,8 @@
 import { createViemAdapterFromPrivateKey } from "@circle-fin/adapter-viem-v2";
 import { AppKit } from "@circle-fin/app-kit";
 import { Arc, Arbitrum, Base, Ethereum } from "@circle-fin/app-kit/chains";
-import { createPublicClient, createWalletClient, http, type Hex } from "viem";
+import { privateKeyToAccount } from "viem/accounts";
+import { createPublicClient, createWalletClient, http, type Address, type Hex } from "viem";
 
 type AppKitViemAdapter = ReturnType<typeof createViemAdapterFromPrivateKey>;
 
@@ -162,6 +163,11 @@ function resolvePrivateKey(privateKey?: string): Hex {
     );
   }
   return key as Hex;
+}
+
+/** Address of the server private-key signer. Does not return the key. */
+export function getLocalSignerAddress(privateKey?: string): Address {
+  return privateKeyToAccount(resolvePrivateKey(privateKey)).address;
 }
 
 function matchesChainLabel(chain: MainnetEvmChain, input: string): boolean {

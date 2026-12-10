@@ -51,7 +51,11 @@ import { SendForm } from "@/components/send-form";
 import { toast } from "sonner";
 import { Copy, RefreshCw } from "lucide-react";
 
-export function WalletDashboard() {
+export function WalletDashboard({
+  localSignerAddress = null,
+}: {
+  localSignerAddress?: string | null;
+}) {
   const [isMounted, setIsMounted] = useState(false);
 
   const [hasCircleWallet, setHasCircleWallet] = useState(false);
@@ -100,8 +104,14 @@ export function WalletDashboard() {
   // Create a unified list of all wallet addresses (from wagmi and Circle)
   const allWalletAddresses = useMemo(() => {
     const wagmiAddresses = connections.map((conn) => conn.accounts).flat();
-    return Array.from(new Set([...wagmiAddresses, ...circleWalletAddresses]));
-  }, [connections, circleWalletAddresses]);
+    return Array.from(
+      new Set([
+        ...wagmiAddresses,
+        ...circleWalletAddresses,
+        ...(localSignerAddress ? [localSignerAddress] : []),
+      ]),
+    );
+  }, [connections, circleWalletAddresses, localSignerAddress]);
 
   // Helper function to format address suffix
   const formatAddressSuffix = (address: string) => {
@@ -422,7 +432,8 @@ export function WalletDashboard() {
   };
 
   // This prevents the server (disconnected) and client (connected) mismatch
-  const userHasWallet = (isMounted && isConnected) || hasCircleWallet;
+  const userHasWallet =
+    (isMounted && isConnected) || hasCircleWallet || Boolean(localSignerAddress);
 
   return (
     <>
@@ -436,7 +447,7 @@ export function WalletDashboard() {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <ConnectWallet />
+            <ConnectWallet localSignerAddress={localSignerAddress} />
           </CardContent>
         </Card>
       </div>
@@ -451,11 +462,15 @@ export function WalletDashboard() {
                 <CardTitle>Wallet Setup</CardTitle>
                 <CardDescription>
                   Manage your connected wallets.
-                  {!hasCircleWallet && " Provide a private key to sign transactions."}
+                  {localSignerAddress
+                    ? " Send and bridge use the server private-key wallet."
+                    : !hasCircleWallet
+                      ? " Provide a private key to sign transactions."
+                      : null}
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
-                <ConnectWallet />
+                <ConnectWallet localSignerAddress={localSignerAddress} />
               </CardContent>
             </Card>
 
