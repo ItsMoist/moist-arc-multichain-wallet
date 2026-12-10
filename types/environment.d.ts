@@ -25,5 +25,12 @@ namespace NodeJS {
     // Circle
     CIRCLE_API_KEY: string
     CIRCLE_ENTITY_SECRET: string
+
+    // App Kit private-key adapter. ETH_RPC_URL and ARC_RPC_URL override
+    // Ethereum and Arc when set. Arbitrum uses its public RPC.
+    PRIVATE_KEY?: string
+    EVM_PRIVATE_KEY?: string
+    ETH_RPC_URL?: string
+    ARC_RPC_URL?: string
   }
 }

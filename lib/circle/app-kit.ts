@@ -18,6 +18,7 @@
 
 import { createViemAdapterFromPrivateKey } from "@circle-fin/adapter-viem-v2";
 import { AppKit } from "@circle-fin/app-kit";
+import * as appKitChains from "@circle-fin/app-kit/chains";
 import {
   Arc,
   ArcTestnet,
@@ -27,60 +28,85 @@ import {
 } from "@circle-fin/app-kit/chains";
 import { createPublicClient, createWalletClient, http, type Hex } from "viem";
 
-// Viem chain.name can differ from App Kit chain.name (e.g. "Sepolia" vs "Ethereum Sepolia").
-const DEFAULT_RPC_BY_CHAIN_ID: Record<number, string> = {
-  [EthereumSepolia.chainId]: "https://ethereum-sepolia-rpc.publicnode.com",
-  [ArcTestnet.chainId]: "https://rpc.testnet.arc.io",
-  [Ethereum.chainId]: "https://ethereum-rpc.publicnode.com",
-  [Arc.chainId]: "https://rpc.mainnet.arc.io",
-  [Arbitrum.chainId]: "https://arb1.arbitrum.io/rpc",
+type AppKitViemAdapter = ReturnType<typeof createViemAdapterFromPrivateKey>;
+
+export type MainnetEvmChain = {
+  type: "evm";
+  chain: string;
+  name: string;
+  title?: string;
+  isTestnet: false;
+  chainId: number;
+  cctp?: unknown;
 };
+
+function isMainnetEvmChain(value: unknown): value is MainnetEvmChain {
+  if (!value || typeof value !== "object") return false;
+  const chain = value as Record<string, unknown>;
+  return (
+    chain.type === "evm" &&
+    chain.isTestnet === false &&
+    typeof chain.chain === "string" &&
+    typeof chain.name === "string" &&
+    typeof chain.chainId === "number"
+  );
+}
+
+/** App Kit EVM chains whose `isTestnet` flag is false. */
+export const MAINNET_EVM_CHAINS: MainnetEvmChain[] = Object.values(
+  appKitChains as Record<string, unknown>
+).filter(isMainnetEvmChain);
+
+/** Chains the local send and bridge flows accept. */
+export const LOCAL_APP_CHAINS = ["Arc", "Ethereum", "Arbitrum"] as const;
+
+export type LocalAppChainId = (typeof LOCAL_APP_CHAINS)[number];
+
+const REQUIRED_MAINNET_CHAINS: readonly LocalAppChainId[] = LOCAL_APP_CHAINS;
+
+function assertMainnetEvmChains(chains: readonly MainnetEvmChain[]) {
+  const rejected = chains.find(
+    (chain) => chain.type !== "evm" || chain.isTestnet
+  );
+  if (rejected) {
+    throw new Error(
+      `Refusing non-mainnet chain on the Viem adapter: ${rejected.chain}`
+    );
+  }
+
+  for (const id of REQUIRED_MAINNET_CHAINS) {
+    if (!chains.some((chain) => chain.chain === id)) {
+      throw new Error(`Mainnet Viem adapter is missing ${id}`);
+    }
+  }
+}
+
+function envOverride(name: "ETH_RPC_URL" | "ARC_RPC_URL"): string | undefined {
+  const value = process.env[name]?.trim();
+  return value ? value : undefined;
+}
 
 function resolveRpcUrl(chain: { id?: number; name?: string }): string | undefined {
   const chainId = chain.id;
   const chainName = chain.name ?? "";
 
-  const isSepolia =
-    chainId === EthereumSepolia.chainId ||
-    chainName === EthereumSepolia.name ||
-    chainName === "Sepolia";
-  if (isSepolia) {
-    if (process.env.ETHEREUM_SEPOLIA_RPC_URL) {
-      return process.env.ETHEREUM_SEPOLIA_RPC_URL;
-    }
-    return DEFAULT_RPC_BY_CHAIN_ID[EthereumSepolia.chainId];
+  if (chainId === Ethereum.chainId || chainName === Ethereum.name) {
+    return envOverride("ETH_RPC_URL") ?? "https://ethereum-rpc.publicnode.com";
   }
 
-  const isArcTestnet =
-    chainId === ArcTestnet.chainId ||
-    chainName === ArcTestnet.name ||
-    chainName === "Arc Testnet";
-  if (isArcTestnet) {
-    if (process.env.ARC_TESTNET_RPC_URL) {
-      return process.env.ARC_TESTNET_RPC_URL;
-    }
-    return DEFAULT_RPC_BY_CHAIN_ID[ArcTestnet.chainId];
+  if (chainId === Arc.chainId || chainName === Arc.name) {
+    return envOverride("ARC_RPC_URL") ?? "https://rpc.mainnet.arc.io";
   }
 
   if (
-    (chainId === Ethereum.chainId || chainName === Ethereum.name) &&
-    process.env.ETH_RPC_URL
+    chainId === Arbitrum.chainId ||
+    chainName === Arbitrum.name ||
+    chainName === "Arbitrum One"
   ) {
-    return process.env.ETH_RPC_URL;
+    return "https://arb1.arbitrum.io/rpc";
   }
 
-  if (
-    (chainId === Arc.chainId || chainName === Arc.name) &&
-    process.env.ARC_RPC_URL
-  ) {
-    return process.env.ARC_RPC_URL;
-  }
-
-  if (chainId != null && DEFAULT_RPC_BY_CHAIN_ID[chainId]) {
-    return DEFAULT_RPC_BY_CHAIN_ID[chainId];
-  }
-
-  // Unlisted EVM chains use the adapter's built-in public RPC.
+  // Other mainnet EVM chains use the adapter's built-in public RPC.
   return undefined;
 }
 
@@ -109,17 +135,53 @@ function resolvePrivateKey(privateKey?: string): Hex {
   return key as Hex;
 }
 
+function matchesChainLabel(chain: MainnetEvmChain, input: string): boolean {
+  const raw = input.trim().toLowerCase();
+  const underscored = raw.replace(/[\s-]+/g, "_");
+  const labels = [chain.chain, chain.name, chain.title ?? ""].map((label) =>
+    label.toLowerCase()
+  );
+  return (
+    labels.includes(raw) ||
+    labels.includes(underscored) ||
+    chain.chain.toLowerCase() === underscored
+  );
+}
+
+export function resolveMainnetEvmChain(
+  input: string
+): MainnetEvmChain | undefined {
+  return MAINNET_EVM_CHAINS.find((chain) => matchesChainLabel(chain, input));
+}
+
+export function resolveLocalAppChain(
+  input: string
+): MainnetEvmChain | undefined {
+  const chain = resolveMainnetEvmChain(input);
+  if (!chain) return undefined;
+  if (!LOCAL_APP_CHAINS.includes(chain.chain as LocalAppChainId)) {
+    return undefined;
+  }
+  return chain;
+}
+
 /**
  * One Viem adapter from a single EVM private key.
- * The adapter covers every EVM chain App Kit supports. Env RPC overrides
- * apply where set; every other chain uses the built-in public RPC.
- * Solana is not covered by an EVM private key.
+ * `capabilities.supportedChains` is every App Kit chain with type `evm` and
+ * `isTestnet: false`, including Arc, Ethereum, and Arbitrum. ETH_RPC_URL and
+ * ARC_RPC_URL override Ethereum and Arc when set. Arbitrum uses its public
+ * RPC. Every other mainnet EVM chain uses the built-in public RPC.
  */
-export function createAppKitAdapter(privateKey?: string) {
+export function createAppKitAdapter(privateKey?: string): AppKitViemAdapter {
+  assertMainnetEvmChains(MAINNET_EVM_CHAINS);
   const key = resolvePrivateKey(privateKey);
 
   return createViemAdapterFromPrivateKey({
     privateKey: key,
+    capabilities: {
+      addressContext: "user-controlled",
+      supportedChains: MAINNET_EVM_CHAINS as never,
+    },
     getPublicClient: ({ chain }) =>
       createPublicClient({
         chain,
@@ -131,7 +193,7 @@ export function createAppKitAdapter(privateKey?: string) {
         chain,
         transport: transportFor(chain),
       }),
-  });
+  }) as AppKitViemAdapter;
 }
 
 let cachedKit: AppKit | null = null;

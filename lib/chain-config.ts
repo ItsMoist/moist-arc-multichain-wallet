@@ -16,27 +16,38 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-export type SupportedChain =
-  | "arcTestnet"
-  | "baseSepolia"
-  | "avalancheFuji"
+export type MainnetChain = "Arc" | "Ethereum" | "Arbitrum";
+
+export type SupportedChain = MainnetChain;
+
+export const MAINNET_CHAIN_IDS = {
+  arc: 5042,
+  ethereum: 1,
+  arbitrum: 42161,
+} as const;
+
+export const APP_KIT_CHAIN_IDS = {
+  arc: "Arc",
+  ethereum: "Ethereum",
+  arbitrum: "Arbitrum",
+} as const satisfies Record<keyof typeof MAINNET_CHAIN_IDS, MainnetChain>;
 
 export const CHAIN_NAMES: Record<SupportedChain, string> = {
-  arcTestnet: "Arc Testnet",
-  avalancheFuji: "Avalanche Fuji",
-  baseSepolia: "Base Sepolia",
+  Arc: "Arc",
+  Ethereum: "Ethereum",
+  Arbitrum: "Arbitrum",
 };
 
-export const NATIVE_TOKENS: Record<string, string> = {
-  arcTestnet: "ARC",
-  avalancheFuji: "AVAX",
-  baseSepolia: "ETH",
+export const NATIVE_TOKENS: Record<SupportedChain, string> = {
+  Arc: "USDC",
+  Ethereum: "ETH",
+  Arbitrum: "ETH",
 };
 
 export const SUPPORTED_CHAINS: Array<{ value: SupportedChain; label: string }> = [
-  { value: "arcTestnet", label: "Arc Testnet" },
-  { value: "baseSepolia", label: "Base Sepolia" },
-  { value: "avalancheFuji", label: "Avalanche Fuji" },
+  { value: "Arc", label: "Arc" },
+  { value: "Ethereum", label: "Ethereum" },
+  { value: "Arbitrum", label: "Arbitrum" },
 ];
 
 export interface ChainBalance {

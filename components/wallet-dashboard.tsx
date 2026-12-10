@@ -32,7 +32,13 @@ import { useEffect, useMemo, useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
 import { createClient } from "@/lib/supabase/client";
-import { ChainBalance } from "@/lib/chain-config";
+import {
+  ChainBalance,
+  CHAIN_NAMES,
+  NATIVE_TOKENS,
+  SUPPORTED_CHAINS,
+  type SupportedChain,
+} from "@/lib/chain-config";
 import { AlertCircleIcon } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
@@ -40,10 +46,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Separator } from "@/components/ui/separator"
 import { TransactionHistory } from "@/components/transaction-history";
+import { BridgeForm } from "@/components/bridge-form";
 import { toast } from "sonner";
 import { Copy, RefreshCw } from "lucide-react";
-
-type SupportedChain = "arcTestnet" | "baseSepolia" | "avalancheFuji";
 
 export function WalletDashboard() {
   const [isMounted, setIsMounted] = useState(false);
@@ -141,8 +146,8 @@ export function WalletDashboard() {
   const [depositLoading, setDepositLoading] = useState(false);
 
   // Transfer state
-  const [sourceChain] = useState<SupportedChain>("arcTestnet");
-  const [destinationChain, setDestinationChain] = useState<SupportedChain>("baseSepolia");
+  const [sourceChain] = useState<SupportedChain>("Arc");
+  const [destinationChain, setDestinationChain] = useState<SupportedChain>("Ethereum");
   const [transferAmount, setTransferAmount] = useState("");
   const [recipientAddress, setRecipientAddress] = useState("");
   const [transferLoading, setTransferLoading] = useState(false);
@@ -249,7 +254,7 @@ export function WalletDashboard() {
     
     try {
       const payload: any = {
-        chain: "arcTestnet",
+        chain: "Arc",
         amount: depositAmount,
       };
 
@@ -336,18 +341,8 @@ export function WalletDashboard() {
 
         // Handle insufficient gas error with wallet details
         if (errorMessage === "INSUFFICIENT_GAS" && error.walletAddress) {
-          const chainNames: Record<SupportedChain, string> = {
-            arcTestnet: "Arc Testnet",
-            avalancheFuji: "Avalanche Fuji",
-            baseSepolia: "Base Sepolia",
-          };
-          const nativeTokens: Record<SupportedChain, string> = {
-            arcTestnet: "ARC",
-            avalancheFuji: "AVAX",
-            baseSepolia: "ETH",
-          };
-          const chainName = chainNames[destinationChain];
-          const nativeToken = nativeTokens[destinationChain];
+          const chainName = CHAIN_NAMES[destinationChain];
+          const nativeToken = NATIVE_TOKENS[destinationChain];
           
           // Dismiss the loading toast
           toast.dismiss(progressToast);
@@ -378,18 +373,8 @@ export function WalletDashboard() {
         
         if (errorMessage.includes("insufficient funds for transfer") ||
           errorMessage.includes("exceeds the balance of the account")) {
-          const chainNames: Record<SupportedChain, string> = {
-            arcTestnet: "Arc Testnet",
-            avalancheFuji: "Avalanche Fuji",
-            baseSepolia: "Base Sepolia",
-          };
-          const nativeTokens: Record<SupportedChain, string> = {
-            arcTestnet: "ARC",
-            avalancheFuji: "AVAX",
-            baseSepolia: "ETH",
-          };
-          const chainName = chainNames[destinationChain];
-          const nativeToken = nativeTokens[destinationChain];
+          const chainName = CHAIN_NAMES[destinationChain];
+          const nativeToken = NATIVE_TOKENS[destinationChain];
           throw new Error(
             `Insufficient gas funds: You need ${nativeToken} on ${chainName} to pay for the minting transaction.`
           );
@@ -556,7 +541,8 @@ export function WalletDashboard() {
             <CardHeader>
               <CardTitle>Actions</CardTitle>
               <CardDescription>
-                Manage your unified balance by depositing or transferring funds.
+                Manage your unified balance, transfer across Arc, Ethereum, and
+                Arbitrum, or bridge mainnet USDC.
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -564,6 +550,7 @@ export function WalletDashboard() {
                 <TabsList className="w-full">
                   <TabsTrigger value="deposit">Deposit</TabsTrigger>
                   <TabsTrigger value="transfer">Transfer</TabsTrigger>
+                  <TabsTrigger value="bridge">Bridge</TabsTrigger>
                 </TabsList>
 
                 <TabsContent value="deposit" className="pt-6">
@@ -606,9 +593,11 @@ export function WalletDashboard() {
                           <SelectValue placeholder="Select destination chain" />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="arcTestnet">Arc Testnet</SelectItem>
-                          <SelectItem value="baseSepolia">Base Sepolia</SelectItem>
-                          <SelectItem value="avalancheFuji">Avalanche Fuji</SelectItem>
+                          {SUPPORTED_CHAINS.map((chain) => (
+                            <SelectItem key={chain.value} value={chain.value}>
+                              {chain.label}
+                            </SelectItem>
+                          ))}
                         </SelectContent>
                       </Select>
                     </div>
@@ -663,37 +652,30 @@ export function WalletDashboard() {
                     </Button>
                   </div>
                 </TabsContent>
+
+                <TabsContent value="bridge" className="pt-6">
+                  <BridgeForm />
+                </TabsContent>
               </Tabs>
             </CardContent>
           </Card>
 
-          {/* --- Funding Help Section --- */}
           <Card>
             <CardHeader>
-              <CardTitle>Need Testnet USDC?</CardTitle>
+              <CardTitle>Mainnet USDC</CardTitle>
               <CardDescription>
-                Get funds to test cross-chain transfers.
+                Arc, Ethereum, and Arbitrum.
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="space-y-4">
-                <Alert>
-                  <AlertCircleIcon className="h-4 w-4" />
-                  <AlertTitle>Circle Faucet</AlertTitle>
-                  <AlertDescription>
-                    Visit the <a href="https://faucet.circle.com/" target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">Circle Faucet</a> to get testnet USDC on Arc, Base Sepolia, and Avalanche Fuji.
-                  </AlertDescription>
-                </Alert>
-                <div className="text-sm text-muted-foreground">
-                  <p className="font-medium mb-2">Quick Steps:</p>
-                  <ol className="list-decimal list-inside space-y-1">
-                    <li>Get your Circle Wallet address from the "Connected Wallets" section</li>
-                    <li>Visit the Circle Faucet and enter your wallet address</li>
-                    <li>Select the desired testnet and request USDC</li>
-                    <li>Wait for the transaction to confirm, then deposit to Gateway</li>
-                  </ol>
-                </div>
-              </div>
+              <Alert>
+                <AlertCircleIcon className="h-4 w-4" />
+                <AlertTitle>Gas</AlertTitle>
+                <AlertDescription>
+                  Arc charges gas in USDC. Ethereum and Arbitrum charge gas in ETH.
+                  Bridge moves mainnet USDC among those three chains.
+                </AlertDescription>
+              </Alert>
             </CardContent>
           </Card>
 
