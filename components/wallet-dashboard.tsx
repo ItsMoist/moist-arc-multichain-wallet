@@ -32,6 +32,8 @@ import { useEffect, useMemo, useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
 import { createClient } from "@/lib/supabase/client";
+import { loadCloneWalletForAddress } from "@/lib/wallet/clone-wallet";
+import { depositUsdcFromCloneWallet, GATEWAY_WALLET_ADDRESS } from "@/lib/wallet/clone-deposit";
 import { ChainBalance } from "@/lib/chain-config";
 import { AlertCircleIcon } from "lucide-react";
 import { Label } from "@/components/ui/label";
@@ -248,6 +250,41 @@ export function WalletDashboard() {
     });
     
     try {
+      const cloneWallet = allWalletAddresses
+        .map((address) => loadCloneWalletForAddress(address))
+        .find((wallet) => wallet !== null);
+
+      if (cloneWallet) {
+        toast.loading("Processing Deposit...", {
+          id: progressToast,
+          description: "Signing from your clone wallet on Arc Testnet",
+        });
+        const txHash = await depositUsdcFromCloneWallet(cloneWallet, depositAmount);
+        const supabase = createClient();
+        const { data: { user } } = await supabase.auth.getUser();
+        if (user) {
+          await supabase.from("transaction_history").insert([
+            {
+              user_id: user.id,
+              chain: "arcTestnet",
+              tx_type: "deposit",
+              amount: parseFloat(depositAmount),
+              tx_hash: txHash,
+              gateway_wallet_address: GATEWAY_WALLET_ADDRESS,
+              status: "success",
+              created_at: new Date().toISOString(),
+            },
+          ]);
+        }
+        toast.success("Deposit Successful", {
+          id: progressToast,
+          description: `Transaction Hash: ${txHash}`,
+        });
+        setDepositAmount("");
+        await fetchBalances(false);
+        return;
+      }
+
       const payload: any = {
         chain: "arcTestnet",
         amount: depositAmount,

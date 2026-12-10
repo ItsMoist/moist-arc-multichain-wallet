@@ -26,9 +26,11 @@ import { createClient } from "@/lib/supabase/client";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Loader2, Copy } from "lucide-react";
 import { toast } from "sonner";
+import { ensureCloneWallet } from "@/lib/wallet/clone-wallet";
 
 type CircleWallet = {
   wallet_address: string;
+  type: string | null;
 };
 
 export function ConnectWallet({ onAccountsChange }: { onAccountsChange?: (accounts: string[]) => void }) {
@@ -39,7 +41,7 @@ export function ConnectWallet({ onAccountsChange }: { onAccountsChange?: (accoun
   const [isLoading, setIsLoading] = useState(true);
   const [isCreatingCircleWallet, setIsCreatingCircleWallet] = useState(false);
 
-  const handleCreateCircleWallet = async () => {
+  const handleCreateCloneWallet = async () => {
     setIsCreatingCircleWallet(true);
     const supabase = createClient();
 
@@ -49,54 +51,21 @@ export function ConnectWallet({ onAccountsChange }: { onAccountsChange?: (accoun
         error: authError,
       } = await supabase.auth.getUser();
 
-      if (authError || !user || !user.email) {
+      if (authError || !user) {
         throw new Error("User not authenticated. Please sign in.");
       }
 
-      // 1. Create Wallet Set
-      const walletSetResponse = await fetch("/api/wallet-set", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ entityName: user.email }),
-      });
-      if (!walletSetResponse.ok) {
-        const { error } = await walletSetResponse.json();
-        throw new Error(error || "Failed to create wallet set.");
-      }
-      const createdWalletSet = await walletSetResponse.json();
+      const wallet = await ensureCloneWallet(supabase, user.id);
 
-      // 2. Create Wallet
-      const walletResponse = await fetch("/api/wallet", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ walletSetId: createdWalletSet.id }),
-      });
-      if (!walletResponse.ok) {
-        const { error } = await walletResponse.json();
-        throw new Error(error || "Failed to create wallet.");
-      }
-      const createdWallet = await walletResponse.json();
-
-      // 3. Insert wallet into Supabase, linking it directly to the auth user
-      const { error: insertError } = await supabase.from("wallets").insert({
-        user_id: user.id, // Use the user_id from auth.users
-        circle_wallet_id: createdWallet.id,
-        wallet_set_id: createdWalletSet.id,
-        wallet_address: createdWallet.address,
-      });
-
-      if (insertError) {
-        console.error("Supabase insert error:", insertError);
-        throw new Error("Failed to save wallet to your profile.");
-      }
-
-      // Show success message with onboarding info
-      toast.success("Circle Wallet Created!", {
-        description: "Your wallet is ready. To get started, deposit testnet USDC or use our faucet.",
+      toast.success("Clone wallet created", {
+        description: `${wallet.address} is the same address on Arc Testnet, Base Sepolia, and Avalanche Fuji.`,
         duration: 5000,
       });
 
       window.location.reload();
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Failed to create clone wallet.";
+      toast.error("Clone wallet was not created", { description: message });
     } finally {
       setIsCreatingCircleWallet(false);
     }
@@ -142,13 +111,13 @@ export function ConnectWallet({ onAccountsChange }: { onAccountsChange?: (accoun
     return (
       <Button
         className="w-full"
-        onClick={handleCreateCircleWallet}
+        onClick={handleCreateCloneWallet}
         disabled={isCreatingCircleWallet}
       >
         {isCreatingCircleWallet && (
           <Loader2 className="h-4 w-4 animate-spin" />
         )}
-        Create Circle Wallet
+        Create clone wallet
       </Button>
     )
   }
@@ -170,8 +139,10 @@ export function ConnectWallet({ onAccountsChange }: { onAccountsChange?: (accoun
             <div key={wallet.wallet_address} className="bg-gray-50 dark:bg-gray-800 p-3 rounded-lg border border-gray-200 dark:border-gray-700">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <div className="w-2 h-2 bg-green-500 rounded-full" title="Circle Wallet"></div>
-                  <span className="text-xs font-medium text-gray-600 dark:text-gray-400">Circle Wallet {index + 1}</span>
+                  <div className="w-2 h-2 bg-green-500 rounded-full" title={wallet.type === "clone" ? "Clone wallet" : "Circle wallet"}></div>
+                  <span className="text-xs font-medium text-gray-600 dark:text-gray-400">
+                    {wallet.type === "clone" ? "Clone wallet" : `Circle wallet ${index + 1}`}
+                  </span>
                 </div>
                 <Button
                   variant="ghost"
