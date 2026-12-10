@@ -25,5 +25,13 @@ namespace NodeJS {
     // Circle
     CIRCLE_API_KEY: string
     CIRCLE_ENTITY_SECRET: string
+
+    // App Kit private-key adapter. ALCHEMY_KEY is the default mainnet RPC host. ETH_RPC_URL, ARC_RPC_URL, and BASE_RPC_URL override Ethereum, Arc, and Base when set.
+    PRIVATE_KEY?: string
+    EVM_PRIVATE_KEY?: string
+    ALCHEMY_KEY?: string
+    ETH_RPC_URL?: string
+    ARC_RPC_URL?: string
+    BASE_RPC_URL?: string
   }
 }

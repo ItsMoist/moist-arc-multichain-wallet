@@ -35,7 +35,7 @@ interface DepositFormProps {
 }
 
 export function DepositForm({ onSuccess }: DepositFormProps) {
-  const [depositChain, setDepositChain] = useState<SupportedChain>("arcTestnet");
+  const [depositChain, setDepositChain] = useState<SupportedChain>("Arc");
   const [depositAmount, setDepositAmount] = useState("");
   const [depositLoading, setDepositLoading] = useState(false);
   const [depositSuccess, setDepositSuccess] = useState<string | null>(null);
