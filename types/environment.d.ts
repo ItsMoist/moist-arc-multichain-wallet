@@ -25,5 +25,15 @@ namespace NodeJS {
     // Circle
     CIRCLE_API_KEY: string
     CIRCLE_ENTITY_SECRET: string
+
+    // App Kit private-key adapters
+    PRIVATE_KEY?: string
+    EVM_PRIVATE_KEY?: string
+    SOLANA_PRIVATE_KEY?: string
+    ALCHEMY_KEY?: string
+    ETHEREUM_SEPOLIA_RPC_URL?: string
+    ARC_TESTNET_RPC_URL?: string
+    ETH_RPC_URL?: string
+    ARC_RPC_URL?: string
   }
 }

@@ -16,8 +16,10 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { createSolanaAdapterFromPrivateKey } from "@circle-fin/adapter-solana";
 import { createViemAdapterFromPrivateKey } from "@circle-fin/adapter-viem-v2";
 import { AppKit } from "@circle-fin/app-kit";
+import * as appKitChains from "@circle-fin/app-kit/chains";
 import {
   Arc,
   ArcTestnet,
@@ -26,6 +28,66 @@ import {
   EthereumSepolia,
 } from "@circle-fin/app-kit/chains";
 import { createPublicClient, createWalletClient, http, type Hex } from "viem";
+
+type AppKitChainDefinition = {
+  type: string;
+  chain: string;
+  name: string;
+  title?: string;
+  isTestnet: boolean;
+  cctp?: unknown;
+};
+
+function isAppKitChain(value: unknown): value is AppKitChainDefinition {
+  if (!value || typeof value !== "object") return false;
+  const chain = value as Record<string, unknown>;
+  return (
+    typeof chain.type === "string" &&
+    typeof chain.chain === "string" &&
+    typeof chain.name === "string" &&
+    typeof chain.isTestnet === "boolean"
+  );
+}
+
+/** Every chain definition App Kit ships (EVM and Solana). */
+export const APP_KIT_CHAINS: AppKitChainDefinition[] = Object.values(
+  appKitChains
+).filter(isAppKitChain);
+
+export type AppKitChainSummary = {
+  id: string;
+  name: string;
+  type: string;
+  testnet: boolean;
+  bridgeable: boolean;
+};
+
+export function listAppKitChains(): AppKitChainSummary[] {
+  return APP_KIT_CHAINS.map((chain) => ({
+    id: chain.chain,
+    name: chain.name,
+    type: chain.type,
+    testnet: chain.isTestnet,
+    bridgeable: chain.cctp != null,
+  }));
+}
+
+export function resolveAppKitChain(
+  input: string
+): AppKitChainDefinition | undefined {
+  const raw = input.trim().toLowerCase();
+  const underscored = raw.replace(/[\s-]+/g, "_");
+  return APP_KIT_CHAINS.find((chain) => {
+    const labels = [chain.chain, chain.name, chain.title ?? ""].map((label) =>
+      label.toLowerCase()
+    );
+    return (
+      labels.includes(raw) ||
+      labels.includes(underscored) ||
+      chain.chain.toLowerCase() === underscored
+    );
+  });
+}
 
 // Viem chain.name can differ from App Kit chain.name (e.g. "Sepolia" vs "Ethereum Sepolia").
 const DEFAULT_RPC_BY_CHAIN_ID: Record<number, string> = {
@@ -113,7 +175,7 @@ function resolvePrivateKey(privateKey?: string): Hex {
  * One Viem adapter from a single EVM private key.
  * The adapter covers every EVM chain App Kit supports. Env RPC overrides
  * apply where set; every other chain uses the built-in public RPC.
- * Solana is not covered by an EVM private key.
+ * Solana uses {@link createSolanaAppKitAdapter}.
  */
 export function createAppKitAdapter(privateKey?: string) {
   const key = resolvePrivateKey(privateKey);
@@ -132,6 +194,34 @@ export function createAppKitAdapter(privateKey?: string) {
         transport: transportFor(chain),
       }),
   });
+}
+
+/**
+ * One Solana adapter from SOLANA_PRIVATE_KEY.
+ * Covers Solana mainnet and Solana Devnet. The key may be base58, base64,
+ * or a JSON byte array, which is what the Solana adapter accepts.
+ */
+export function createSolanaAppKitAdapter(privateKey?: string) {
+  const key = privateKey ?? process.env.SOLANA_PRIVATE_KEY;
+  if (!key) {
+    throw new Error("Missing SOLANA_PRIVATE_KEY environment variable");
+  }
+  return createSolanaAdapterFromPrivateKey({ privateKey: key });
+}
+
+export function adapterForAppKitChain(
+  chain: AppKitChainDefinition,
+  privateKey?: string
+) {
+  if (chain.type === "solana") {
+    return createSolanaAppKitAdapter(privateKey);
+  }
+  if (chain.type === "evm") {
+    return createAppKitAdapter(privateKey);
+  }
+  throw new Error(
+    `No private-key adapter for ${chain.name} (${chain.type})`
+  );
 }
 
 let cachedKit: AppKit | null = null;
