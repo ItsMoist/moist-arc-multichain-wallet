@@ -83,16 +83,33 @@ function envOverride(name: "ETH_RPC_URL" | "ARC_RPC_URL"): string | undefined {
   return value ? value : undefined;
 }
 
+/** Alchemy host for a chain. An empty key must not be interpolated into a URL. */
+function alchemyRpc(
+  host: "eth-mainnet" | "arb-mainnet" | "arc-mainnet"
+): string | undefined {
+  const key = process.env.ALCHEMY_KEY?.trim();
+  if (!key) return undefined;
+  return `https://${host}.g.alchemy.com/v2/${key}`;
+}
+
 function resolveRpcUrl(chain: { id?: number; name?: string }): string | undefined {
   const chainId = chain.id;
   const chainName = chain.name ?? "";
 
   if (chainId === Ethereum.chainId || chainName === Ethereum.name) {
-    return envOverride("ETH_RPC_URL") ?? "https://ethereum-rpc.publicnode.com";
+    return (
+      envOverride("ETH_RPC_URL") ??
+      alchemyRpc("eth-mainnet") ??
+      "https://ethereum-rpc.publicnode.com"
+    );
   }
 
   if (chainId === Arc.chainId || chainName === Arc.name) {
-    return envOverride("ARC_RPC_URL") ?? "https://rpc.mainnet.arc.io";
+    return (
+      envOverride("ARC_RPC_URL") ??
+      alchemyRpc("arc-mainnet") ??
+      "https://rpc.mainnet.arc.io"
+    );
   }
 
   if (
@@ -100,7 +117,7 @@ function resolveRpcUrl(chain: { id?: number; name?: string }): string | undefine
     chainName === Arbitrum.name ||
     chainName === "Arbitrum One"
   ) {
-    return "https://arb1.arbitrum.io/rpc";
+    return alchemyRpc("arb-mainnet") ?? "https://arb1.arbitrum.io/rpc";
   }
 
   // Other mainnet EVM chains use the adapter's built-in public RPC.
