@@ -30,7 +30,6 @@ namespace NodeJS {
     PRIVATE_KEY?: string
     EVM_PRIVATE_KEY?: string
     SOLANA_PRIVATE_KEY?: string
-    ALCHEMY_KEY?: string
     ETHEREUM_SEPOLIA_RPC_URL?: string
     ARC_TESTNET_RPC_URL?: string
     ETH_RPC_URL?: string

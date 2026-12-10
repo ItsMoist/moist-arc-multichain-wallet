@@ -158,7 +158,7 @@ To test the application, you'll need testnet USDC on the supported chains. Use t
 
 When transferring USDC cross-chain, you'll need native tokens on the destination chain to pay for gas fees:
 - **Arc Testnet**: USDC (no additional gas token needed)
-- **Base Sepolia**: ETH (get from [Base Sepolia Faucet](https://www.alchemy.com/faucets/base-sepolia))
+- **Base Sepolia**: ETH (get from [Base Sepolia Faucet](https://www.coinbase.com/faucets/base-ethereum-sepolia-faucet))
 - **Avalanche Fuji**: AVAX (get from [Avalanche Faucet](https://core.app/tools/testnet-faucet/))
 
 ## Resources
