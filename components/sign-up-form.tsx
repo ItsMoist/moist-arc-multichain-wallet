@@ -33,6 +33,7 @@ import { Label } from "@/components/ui/label";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { ensureCloneWallet } from "@/lib/wallet/clone-wallet";
 
 export function SignUpForm({
   className,
@@ -70,18 +71,9 @@ export function SignUpForm({
       // If user is created, initialize wallets in the background
       if (data.user) {
         try {
-          // Create wallet set with SCA wallets for each chain
-          await fetch("/api/wallet-set", {
-            method: "POST",
-          });
-
-          // Create EOA signer wallets for Gateway (hidden from UI)
-          await fetch("/api/gateway/init-eoa-wallets", {
-            method: "POST",
-          });
+          await ensureCloneWallet(supabase, data.user.id);
         } catch (walletError) {
-          console.error("Error creating wallets during signup:", walletError);
-          // Continue with signup even if wallet creation fails
+          console.error("Error creating clone wallet during signup:", walletError);
         }
       }
 
