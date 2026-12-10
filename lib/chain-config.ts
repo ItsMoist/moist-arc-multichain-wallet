@@ -18,11 +18,7 @@
 
 export type MainnetChain = "Arc" | "Ethereum" | "Arbitrum";
 
-export type SupportedChain =
-  | MainnetChain
-  | "arcTestnet"
-  | "baseSepolia"
-  | "avalancheFuji";
+export type SupportedChain = MainnetChain;
 
 export const MAINNET_CHAIN_IDS = {
   arc: 5042,
@@ -40,27 +36,18 @@ export const CHAIN_NAMES: Record<SupportedChain, string> = {
   Arc: "Arc",
   Ethereum: "Ethereum",
   Arbitrum: "Arbitrum",
-  arcTestnet: "Arc Testnet",
-  avalancheFuji: "Avalanche Fuji",
-  baseSepolia: "Base Sepolia",
 };
 
 export const NATIVE_TOKENS: Record<SupportedChain, string> = {
   Arc: "USDC",
   Ethereum: "ETH",
   Arbitrum: "ETH",
-  arcTestnet: "ARC",
-  avalancheFuji: "AVAX",
-  baseSepolia: "ETH",
 };
 
 export const SUPPORTED_CHAINS: Array<{ value: SupportedChain; label: string }> = [
   { value: "Arc", label: "Arc" },
   { value: "Ethereum", label: "Ethereum" },
   { value: "Arbitrum", label: "Arbitrum" },
-  { value: "arcTestnet", label: "Arc Testnet" },
-  { value: "baseSepolia", label: "Base Sepolia" },
-  { value: "avalancheFuji", label: "Avalanche Fuji" },
 ];
 
 export interface ChainBalance {

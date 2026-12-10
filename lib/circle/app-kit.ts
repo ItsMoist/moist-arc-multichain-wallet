@@ -19,13 +19,7 @@
 import { createViemAdapterFromPrivateKey } from "@circle-fin/adapter-viem-v2";
 import { AppKit } from "@circle-fin/app-kit";
 import * as appKitChains from "@circle-fin/app-kit/chains";
-import {
-  Arc,
-  ArcTestnet,
-  Arbitrum,
-  Ethereum,
-  EthereumSepolia,
-} from "@circle-fin/app-kit/chains";
+import { Arc, Arbitrum, Ethereum } from "@circle-fin/app-kit/chains";
 import { createPublicClient, createWalletClient, http, type Hex } from "viem";
 
 type AppKitViemAdapter = ReturnType<typeof createViemAdapterFromPrivateKey>;
@@ -81,13 +75,7 @@ function assertMainnetEvmChains(chains: readonly MainnetEvmChain[]) {
   }
 }
 
-function envOverride(
-  name:
-    | "ETH_RPC_URL"
-    | "ARC_RPC_URL"
-    | "ETHEREUM_SEPOLIA_RPC_URL"
-    | "ARC_TESTNET_RPC_URL"
-): string | undefined {
+function envOverride(name: "ETH_RPC_URL" | "ARC_RPC_URL"): string | undefined {
   const value = process.env[name]?.trim();
   return value ? value : undefined;
 }
@@ -95,25 +83,6 @@ function envOverride(
 function resolveRpcUrl(chain: { id?: number; name?: string }): string | undefined {
   const chainId = chain.id;
   const chainName = chain.name ?? "";
-
-  const isSepolia =
-    chainId === EthereumSepolia.chainId ||
-    chainName === EthereumSepolia.name ||
-    chainName === "Sepolia";
-  if (isSepolia) {
-    return (
-      envOverride("ETHEREUM_SEPOLIA_RPC_URL") ??
-      "https://ethereum-sepolia-rpc.publicnode.com"
-    );
-  }
-
-  const isArcTestnet =
-    chainId === ArcTestnet.chainId ||
-    chainName === ArcTestnet.name ||
-    chainName === "Arc Testnet";
-  if (isArcTestnet) {
-    return envOverride("ARC_TESTNET_RPC_URL") ?? "https://rpc.testnet.arc.io";
-  }
 
   if (chainId === Ethereum.chainId || chainName === Ethereum.name) {
     return envOverride("ETH_RPC_URL") ?? "https://ethereum-rpc.publicnode.com";
