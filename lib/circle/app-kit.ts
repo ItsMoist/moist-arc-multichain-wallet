@@ -80,33 +80,16 @@ function envOverride(name: "ETH_RPC_URL" | "ARC_RPC_URL"): string | undefined {
   return value ? value : undefined;
 }
 
-/** Alchemy host for a chain. An empty key must not be interpolated into a URL. */
-function alchemyRpc(
-  host: "eth-mainnet" | "arb-mainnet" | "arc-mainnet"
-): string | undefined {
-  const key = process.env.ALCHEMY_KEY?.trim();
-  if (!key) return undefined;
-  return `https://${host}.g.alchemy.com/v2/${key}`;
-}
-
 function resolveRpcUrl(chain: { id?: number; name?: string }): string | undefined {
   const chainId = chain.id;
   const chainName = chain.name ?? "";
 
   if (chainId === Ethereum.chainId || chainName === Ethereum.name) {
-    return (
-      envOverride("ETH_RPC_URL") ??
-      alchemyRpc("eth-mainnet") ??
-      "https://ethereum-rpc.publicnode.com"
-    );
+    return envOverride("ETH_RPC_URL") ?? "https://ethereum-rpc.publicnode.com";
   }
 
   if (chainId === Arc.chainId || chainName === Arc.name) {
-    return (
-      envOverride("ARC_RPC_URL") ??
-      alchemyRpc("arc-mainnet") ??
-      "https://rpc.mainnet.arc.io"
-    );
+    return envOverride("ARC_RPC_URL") ?? "https://rpc.mainnet.arc.io";
   }
 
   if (
@@ -114,7 +97,7 @@ function resolveRpcUrl(chain: { id?: number; name?: string }): string | undefine
     chainName === Arbitrum.name ||
     chainName === "Arbitrum One"
   ) {
-    return alchemyRpc("arb-mainnet") ?? "https://arb1.arbitrum.io/rpc";
+    return "https://arb1.arbitrum.io/rpc";
   }
 
   // Other mainnet EVM chains use the adapter's built-in public RPC.
@@ -179,10 +162,9 @@ export function resolveLocalAppChain(
 /**
  * One Viem adapter from a single EVM private key.
  * `capabilities.supportedChains` is every App Kit chain with type `evm` and
- * `isTestnet: false`, including Arc, Ethereum, and Arbitrum. When ALCHEMY_KEY is set it is the default RPC host for those three
- * chains. ETH_RPC_URL and ARC_RPC_URL override Ethereum and Arc. With no
- * key, those chains use public mainnet RPCs. Every other mainnet EVM chain
- * uses the built-in public RPC.
+ * `isTestnet: false`, including Arc, Ethereum, and Arbitrum. ETH_RPC_URL and
+ * ARC_RPC_URL override Ethereum and Arc when set. Arbitrum uses its public
+ * RPC. Every other mainnet EVM chain uses the built-in public RPC.
  */
 export function createAppKitAdapter(privateKey?: string): AppKitViemAdapter {
   assertMainnetEvmChains(MAINNET_EVM_CHAINS);
