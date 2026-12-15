@@ -37,8 +37,8 @@ interface TransferFormProps {
 }
 
 export function TransferForm({ onSuccess }: TransferFormProps) {
-  const [sourceChain, setSourceChain] = useState<SupportedChain>("arcTestnet");
-  const [destinationChain, setDestinationChain] = useState<SupportedChain>("baseSepolia");
+  const [sourceChain, setSourceChain] = useState<SupportedChain>("Arc");
+  const [destinationChain, setDestinationChain] = useState<SupportedChain>("Ethereum");
   const [transferAmount, setTransferAmount] = useState("");
   const [recipientAddress, setRecipientAddress] = useState("");
   const [transferLoading, setTransferLoading] = useState(false);

@@ -17,13 +17,17 @@
  */
 
 /**
- * Creates EOA (Externally Owned Account) wallets for Gateway signing across all chains using Circle Wallets SDK
- * The same wallet ID will be used across all EVM chains (since Circle wallets derive to same address)
- * These wallets will be used to sign Gateway burn intents and must deposit funds to Gateway
+ * Creates EOA wallets for Gateway signing on Arc, Ethereum, Arbitrum, and Base mainnet.
+ * Circle derives the same address on each of those EVM chains.
+ * These wallets sign Gateway burn intents and must deposit funds to Gateway.
  */
 
 import { createClient } from "@/lib/supabase/server";
-import { circleDeveloperSdk } from "@/lib/circle/sdk";
+import { getCircleWalletsAppKitAdapter } from "@/lib/circle/circle-wallets-adapter";
+import {
+  CIRCLE_EVM_MAINNET_BLOCKCHAINS,
+  circleDeveloperSdk,
+} from "@/lib/circle/sdk";
 
 export interface GatewayEOAWallet {
   chain: string;
@@ -33,16 +37,16 @@ export interface GatewayEOAWallet {
 }
 
 /**
- * Create a single multichain EOA wallet using Circle Wallets SDK
- * Creates one EOA wallet that works across all EVM chains
- * Circle SDK automatically derives the same address across all chains
+ * Create one EOA wallet on Arc, Ethereum, Arbitrum, and Base mainnet.
+ * Circle derives the same address on each of those chains.
  */
 export async function generateGatewayEOAWallet(walletSetId: string): Promise<GatewayEOAWallet> {
-  // Create EOA wallet on ALL supported chains so Circle SDK recognizes it everywhere
+  getCircleWalletsAppKitAdapter();
+
   const response = await circleDeveloperSdk.createWallets({
     walletSetId,
     accountType: "EOA",
-    blockchains: ["ARC-TESTNET", "BASE-SEPOLIA", "AVAX-FUJI"],
+    blockchains: CIRCLE_EVM_MAINNET_BLOCKCHAINS,
     count: 1,
   });
 
@@ -62,8 +66,7 @@ export async function generateGatewayEOAWallet(walletSetId: string): Promise<Gat
 }
 
 /**
- * Create wallet set and Gateway EOA wallet for a user
- * Creates one multichain EOA wallet that can sign for all chains
+ * Create a Gateway EOA wallet for a user on Arc, Ethereum, Arbitrum, and Base.
  */
 export async function storeGatewayEOAWalletForUser(userId: string, walletSetId: string) {
   const supabase = await createClient();
@@ -77,7 +80,7 @@ export async function storeGatewayEOAWalletForUser(userId: string, walletSetId: 
     name: wallet.name,
     address: wallet.address,
     wallet_address: wallet.address, // For compatibility with existing schema
-    blockchain: "MULTICHAIN", // Indicates it works across all chains
+    blockchain: "MULTICHAIN", // One address on Arc, Ethereum, Arbitrum, and Base
     type: "gateway_signer",
     circle_wallet_id: wallet.walletId,
     wallet_set_id: walletSetId,

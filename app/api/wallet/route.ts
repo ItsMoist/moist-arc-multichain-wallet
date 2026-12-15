@@ -17,9 +17,30 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { circleDeveloperSdk } from "@/lib/circle/sdk";
+import {
+  CIRCLE_EVM_MAINNET_BLOCKCHAINS,
+  circleDeveloperSdk,
+} from "@/lib/circle/sdk";
+import {
+  formatCircleClientError,
+  isCircleHttpError,
+  redactCircleSecrets,
+} from "@/lib/circle/credentials";
+import { getCircleWalletsAppKitAdapter } from "@/lib/circle/circle-wallets-adapter";
 
 export async function POST(req: NextRequest) {
+  try {
+    getCircleWalletsAppKitAdapter();
+  } catch (error) {
+    const message = redactCircleSecrets(
+      error instanceof Error
+        ? error.message
+        : "Circle credentials are not configured.",
+    );
+    console.error(`Wallet creation failed: ${message}`);
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
+
   try {
     const { walletSetId } = await req.json();
 
@@ -32,7 +53,7 @@ export async function POST(req: NextRequest) {
 
     const response = await circleDeveloperSdk.createWallets({
       accountType: "EOA",
-      blockchains: ["ARC-TESTNET", "BASE-SEPOLIA", "AVAX-FUJI"],
+      blockchains: CIRCLE_EVM_MAINNET_BLOCKCHAINS,
       count: 1,
       walletSetId,
     });
@@ -47,8 +68,17 @@ export async function POST(req: NextRequest) {
     const [createdWallet] = response.data.wallets;
 
     return NextResponse.json(createdWallet, { status: 201 });
-  } catch (error) {
-    const message = error instanceof Error ? error.message : "Unknown error";
+  } catch (error: unknown) {
+    if (isCircleHttpError(error)) {
+      const formatted = formatCircleClientError(error);
+      return NextResponse.json(
+        { error: `Failed to create wallet: ${formatted.error}`, circleStatus: formatted.circleStatus, circleCode: formatted.circleCode },
+        { status: 500 }
+      );
+    }
+    const message = redactCircleSecrets(
+      error instanceof Error ? error.message : "Unknown error",
+    );
     return NextResponse.json(
       { error: `Failed to create wallet: ${message}` },
       { status: 500 }

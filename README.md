@@ -106,28 +106,48 @@ Copy `.env.example` to `.env.local` and fill in the required values:
 NEXT_PUBLIC_SUPABASE_URL=your-project-url
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=your-publishable-or-anon-key
 
-# Circle
+# Circle (placeholders block Create Circle Wallet)
 CIRCLE_API_KEY=your-circle-api-key
 CIRCLE_ENTITY_SECRET=your-circle-entity-secret
+
+# Local private-key signer (send and bridge)
+PRIVATE_KEY=
+# EVM_PRIVATE_KEY=
+
+# RPC. Public fallbacks apply when these are empty.
+ALCHEMY_KEY=
+ETH_RPC_URL=
+ARC_RPC_URL=
+BASE_RPC_URL=
 ```
 
 | Variable | Scope | Purpose |
 | --- | --- | --- |
 | `NEXT_PUBLIC_SUPABASE_URL` | Public | Supabase project URL. |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Public | Supabase publishable (anon) key. |
-| `CIRCLE_API_KEY` | Server-side, secret | Circle API key for Gateway and wallet operations. |
-| `CIRCLE_ENTITY_SECRET` | Server-side, secret | Circle entity secret for signing wallet operations. |
+| `CIRCLE_API_KEY` | Server-side, secret | Circle API key for creating a Circle wallet. Placeholder values are rejected. |
+| `CIRCLE_ENTITY_SECRET` | Server-side, secret | Circle entity secret for creating a Circle wallet. Placeholder values are rejected. |
+| `PRIVATE_KEY` | Server-side, secret | EVM private key for the local App Kit signer used by send and bridge. |
+| `EVM_PRIVATE_KEY` | Server-side, secret | Optional alias used when `PRIVATE_KEY` is unset. |
+| `ALCHEMY_KEY` | Server-side, secret | Default Alchemy RPC host for Arc, Ethereum, Arbitrum, and Base when set. |
+| `ETH_RPC_URL` | Server-side | Overrides the Ethereum mainnet RPC. |
+| `ARC_RPC_URL` | Server-side | Overrides the Arc mainnet RPC. |
+| `BASE_RPC_URL` | Server-side | Overrides the Base mainnet RPC. |
+
+While `CIRCLE_API_KEY` and `CIRCLE_ENTITY_SECRET` are still the `.env.example` placeholders, Create Circle Wallet shows that credential error. Send and bridge keep using `PRIVATE_KEY`.
 
 ## Scripts
 
 - `npm run dev`: Start Next.js development server with auto-reload
+- `npm run typecheck`: Typecheck the project
+- `npm run lint`: Lint the project
 - `npx supabase start`: Start local Supabase instance
 
 ## Security & Usage Model
 
 This sample application:
-- Assumes testnet usage only — never use mainnet private keys with this application
-- Handles secrets via environment variables
+- Signs local send and bridge with the server-side `PRIVATE_KEY` on Arc, Ethereum, Arbitrum, and Base mainnet
+- Handles secrets via environment variables and does not commit `.env.local`
 - Processes private keys server-side and never stores them
 - Is not intended for production use without modification
 
@@ -158,7 +178,7 @@ To test the application, you'll need testnet USDC on the supported chains. Use t
 
 When transferring USDC cross-chain, you'll need native tokens on the destination chain to pay for gas fees:
 - **Arc Testnet**: USDC (no additional gas token needed)
-- **Base Sepolia**: ETH (get from [Base Sepolia Faucet](https://www.alchemy.com/faucets/base-sepolia))
+- **Base Sepolia**: ETH (get from [Base Sepolia Faucet](https://www.coinbase.com/faucets/base-ethereum-sepolia-faucet))
 - **Avalanche Fuji**: AVAX (get from [Avalanche Faucet](https://core.app/tools/testnet-faucet/))
 
 ## Resources

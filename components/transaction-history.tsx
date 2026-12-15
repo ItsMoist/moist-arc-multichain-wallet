@@ -52,6 +52,10 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import {
+  APP_KIT_CHAIN_IDS,
+  CHAIN_NAMES as PRODUCT_CHAIN_NAMES,
+} from "@/lib/chain-config";
 
 type TransactionType = "deposit" | "transfer" | "unify";
 type TransactionStatus = "pending" | "success" | "failed";
@@ -70,17 +74,18 @@ interface Transaction {
   created_at: string;
 }
 
-// Chain configuration for explorer links
 const CHAIN_EXPLORERS: Record<string, string> = {
-  arcTestnet: "https://testnet.arcscan.app/",
-  baseSepolia: "https://sepolia.basescan.org/",
-  avalancheFuji: "https://testnet.snowtrace.io/",
+  [APP_KIT_CHAIN_IDS.arc]: "https://explorer.arc.io/",
+  [APP_KIT_CHAIN_IDS.ethereum]: "https://etherscan.io/",
+  [APP_KIT_CHAIN_IDS.arbitrum]: "https://arbiscan.io/",
+  [APP_KIT_CHAIN_IDS.base]: "https://basescan.org/",
 };
 
 const CHAIN_NAMES: Record<string, string> = {
-  arcTestnet: "Arc Testnet",
-  baseSepolia: "Base Sepolia",
-  avalancheFuji: "Avalanche Fuji",
+  [APP_KIT_CHAIN_IDS.arc]: PRODUCT_CHAIN_NAMES.Arc,
+  [APP_KIT_CHAIN_IDS.ethereum]: PRODUCT_CHAIN_NAMES.Ethereum,
+  [APP_KIT_CHAIN_IDS.arbitrum]: PRODUCT_CHAIN_NAMES.Arbitrum,
+  [APP_KIT_CHAIN_IDS.base]: PRODUCT_CHAIN_NAMES.Base,
 };
 
 export function TransactionHistory() {

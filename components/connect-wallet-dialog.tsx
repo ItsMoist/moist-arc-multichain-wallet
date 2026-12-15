@@ -29,6 +29,7 @@ import {
 } from "@/components/ui/dialog";
 import { useConnect } from "wagmi";
 import { Loader2 } from "lucide-react";
+import { readApiError } from "@/lib/read-api-error";
 import { createClient } from "@/lib/supabase/client";
 
 export function ConnectDialog({ children }: { children: React.ReactNode }) {
@@ -38,6 +39,10 @@ export function ConnectDialog({ children }: { children: React.ReactNode }) {
   const [circleWalletError, setCircleWalletError] = useState<string | null>(
     null
   );
+
+  const showCircleWalletError = (message: string) => {
+    setCircleWalletError(message);
+  };
 
   const handleCreateCircleWallet = async () => {
     setIsCreatingCircleWallet(true);
@@ -51,7 +56,8 @@ export function ConnectDialog({ children }: { children: React.ReactNode }) {
       } = await supabase.auth.getUser();
 
       if (authError || !user || !user.email) {
-        throw new Error("User not authenticated. Please sign in.");
+        showCircleWalletError("User not authenticated. Please sign in.");
+        return;
       }
 
       // 1. Create Wallet Set
@@ -61,8 +67,10 @@ export function ConnectDialog({ children }: { children: React.ReactNode }) {
         body: JSON.stringify({ entityName: user.email }),
       });
       if (!walletSetResponse.ok) {
-        const { error } = await walletSetResponse.json();
-        throw new Error(error || "Failed to create wallet set.");
+        showCircleWalletError(
+          await readApiError(walletSetResponse, "Failed to create wallet set."),
+        );
+        return;
       }
       const createdWalletSet = await walletSetResponse.json();
 
@@ -73,8 +81,10 @@ export function ConnectDialog({ children }: { children: React.ReactNode }) {
         body: JSON.stringify({ walletSetId: createdWalletSet.id }),
       });
       if (!walletResponse.ok) {
-        const { error } = await walletResponse.json();
-        throw new Error(error || "Failed to create wallet.");
+        showCircleWalletError(
+          await readApiError(walletResponse, "Failed to create wallet."),
+        );
+        return;
       }
       const createdWallet = await walletResponse.json();
 
@@ -88,14 +98,17 @@ export function ConnectDialog({ children }: { children: React.ReactNode }) {
 
       if (insertError) {
         console.error("Supabase insert error:", insertError);
-        throw new Error("Failed to save wallet to your profile.");
+        showCircleWalletError("Failed to save wallet to your profile.");
+        return;
       }
 
       // Success
       setOpen(false);
       window.location.reload(); // Reload to reflect the new wallet in the dashboard
-    } catch (error: any) {
-      setCircleWalletError(error.message);
+    } catch (error: unknown) {
+      showCircleWalletError(
+        error instanceof Error ? error.message : "Failed to create wallet set.",
+      );
     } finally {
       setIsCreatingCircleWallet(false);
     }
@@ -110,7 +123,15 @@ export function ConnectDialog({ children }: { children: React.ReactNode }) {
         </DialogHeader>
         <div className="space-y-3">
           <Button
-            onClick={handleCreateCircleWallet}
+            onClick={() => {
+              void handleCreateCircleWallet().catch((error: unknown) => {
+                showCircleWalletError(
+                  error instanceof Error
+                    ? error.message
+                    : "Failed to create wallet set.",
+                );
+              });
+            }}
             disabled={isPending || isCreatingCircleWallet}
             className="w-full flex items-center justify-center gap-2"
           >
@@ -121,7 +142,7 @@ export function ConnectDialog({ children }: { children: React.ReactNode }) {
           </Button>
 
           {circleWalletError && (
-            <p className="text-sm text-red-500 text-center">
+            <p className="text-sm text-red-500 text-center" role="alert">
               {circleWalletError}
             </p>
           )}

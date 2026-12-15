@@ -26,21 +26,35 @@ import { createClient } from "@/lib/supabase/client";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Loader2, Copy } from "lucide-react";
 import { toast } from "sonner";
+import { readApiError } from "@/lib/read-api-error";
 
 type CircleWallet = {
   wallet_address: string;
 };
 
-export function ConnectWallet({ onAccountsChange }: { onAccountsChange?: (accounts: string[]) => void }) {
+export function ConnectWallet({
+  onAccountsChange,
+  localSignerAddress = null,
+}: {
+  onAccountsChange?: (accounts: string[]) => void;
+  localSignerAddress?: string | null;
+}) {
   const { isConnected } = useAccount();
   const { disconnect } = useDisconnect();
   const connections = useConnections();
   const [circleWallets, setCircleWallets] = useState<CircleWallet[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isCreatingCircleWallet, setIsCreatingCircleWallet] = useState(false);
+  const [createError, setCreateError] = useState<string | null>(null);
+
+  const showCreateError = (message: string) => {
+    setCreateError(message);
+    toast.error(message);
+  };
 
   const handleCreateCircleWallet = async () => {
     setIsCreatingCircleWallet(true);
+    setCreateError(null);
     const supabase = createClient();
 
     try {
@@ -50,7 +64,8 @@ export function ConnectWallet({ onAccountsChange }: { onAccountsChange?: (accoun
       } = await supabase.auth.getUser();
 
       if (authError || !user || !user.email) {
-        throw new Error("User not authenticated. Please sign in.");
+        showCreateError("User not authenticated. Please sign in.");
+        return;
       }
 
       // 1. Create Wallet Set
@@ -60,8 +75,10 @@ export function ConnectWallet({ onAccountsChange }: { onAccountsChange?: (accoun
         body: JSON.stringify({ entityName: user.email }),
       });
       if (!walletSetResponse.ok) {
-        const { error } = await walletSetResponse.json();
-        throw new Error(error || "Failed to create wallet set.");
+        showCreateError(
+          await readApiError(walletSetResponse, "Failed to create wallet set."),
+        );
+        return;
       }
       const createdWalletSet = await walletSetResponse.json();
 
@@ -72,8 +89,10 @@ export function ConnectWallet({ onAccountsChange }: { onAccountsChange?: (accoun
         body: JSON.stringify({ walletSetId: createdWalletSet.id }),
       });
       if (!walletResponse.ok) {
-        const { error } = await walletResponse.json();
-        throw new Error(error || "Failed to create wallet.");
+        showCreateError(
+          await readApiError(walletResponse, "Failed to create wallet."),
+        );
+        return;
       }
       const createdWallet = await walletResponse.json();
 
@@ -87,16 +106,21 @@ export function ConnectWallet({ onAccountsChange }: { onAccountsChange?: (accoun
 
       if (insertError) {
         console.error("Supabase insert error:", insertError);
-        throw new Error("Failed to save wallet to your profile.");
+        showCreateError("Failed to save wallet to your profile.");
+        return;
       }
 
       // Show success message with onboarding info
       toast.success("Circle Wallet Created!", {
-        description: "Your wallet is ready. To get started, deposit testnet USDC or use our faucet.",
+        description: "Your wallet is ready on Arc, Ethereum, Arbitrum, and Base.",
         duration: 5000,
       });
 
       window.location.reload();
+    } catch (error: unknown) {
+      showCreateError(
+        error instanceof Error ? error.message : "Failed to create wallet set.",
+      );
     } finally {
       setIsCreatingCircleWallet(false);
     }
@@ -125,24 +149,33 @@ export function ConnectWallet({ onAccountsChange }: { onAccountsChange?: (accoun
   useEffect(() => {
     const wagmiAddresses = connections.map(conn => conn.accounts).flat();
     const circleAddresses = circleWallets.map(w => w.wallet_address);
-    const allAddresses = [...wagmiAddresses, ...circleAddresses];
+    const allAddresses = [
+      ...wagmiAddresses,
+      ...circleAddresses,
+      ...(localSignerAddress ? [localSignerAddress] : []),
+    ];
     const uniqueAddresses = Array.from(new Set(allAddresses));
     onAccountsChange?.(uniqueAddresses);
-  }, [connections, circleWallets, onAccountsChange]);
+  }, [connections, circleWallets, localSignerAddress, onAccountsChange]);
 
   const hasWagmiWallet = isConnected && connections.length > 0;
   const hasCircleWallet = circleWallets.length > 0;
-  const hasAnyWallet = hasWagmiWallet || hasCircleWallet;
+  const hasLocalSigner = Boolean(localSignerAddress);
+  const hasAnyWallet = hasWagmiWallet || hasCircleWallet || hasLocalSigner;
 
-  if (isLoading) {
-    return <Skeleton className="h-10 w-full" />;
-  }
-
-  if (!hasAnyWallet) {
-    return (
+  const createCircleWalletButton = (
+    <div className="space-y-2">
       <Button
         className="w-full"
-        onClick={handleCreateCircleWallet}
+        onClick={() => {
+          void handleCreateCircleWallet().catch((error: unknown) => {
+            showCreateError(
+              error instanceof Error
+                ? error.message
+                : "Failed to create wallet set.",
+            );
+          });
+        }}
         disabled={isCreatingCircleWallet}
       >
         {isCreatingCircleWallet && (
@@ -150,7 +183,20 @@ export function ConnectWallet({ onAccountsChange }: { onAccountsChange?: (accoun
         )}
         Create Circle Wallet
       </Button>
-    )
+      {createError && (
+        <p className="text-sm text-red-500" role="alert">
+          {createError}
+        </p>
+      )}
+    </div>
+  );
+
+  if (isLoading) {
+    return <Skeleton className="h-10 w-full" />;
+  }
+
+  if (!hasAnyWallet) {
+    return createCircleWalletButton;
   }
 
   return (
@@ -165,6 +211,26 @@ export function ConnectWallet({ onAccountsChange }: { onAccountsChange?: (accoun
           </ConnectDialog>
         </div>
         <div className="space-y-2">
+          {localSignerAddress && (
+            <div className="bg-gray-50 dark:bg-gray-800 p-3 rounded-lg border border-gray-200 dark:border-gray-700">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <div className="w-2 h-2 bg-amber-500 rounded-full" title="Local private-key wallet"></div>
+                  <span className="text-xs font-medium text-gray-600 dark:text-gray-400">Local private-key wallet</span>
+                </div>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-6 w-6 p-0"
+                  onClick={() => navigator.clipboard.writeText(localSignerAddress)}
+                >
+                  <Copy className="h-3 w-3" />
+                </Button>
+              </div>
+              <p className="font-mono text-xs text-gray-900 dark:text-gray-100 mt-1 truncate">{localSignerAddress}</p>
+            </div>
+          )}
+
           {/* Render Circle Wallets */}
           {circleWallets.map((wallet, index) => (
             <div key={wallet.wallet_address} className="bg-gray-50 dark:bg-gray-800 p-3 rounded-lg border border-gray-200 dark:border-gray-700">
@@ -209,11 +275,12 @@ export function ConnectWallet({ onAccountsChange }: { onAccountsChange?: (accoun
             </div>
           ))}
           
-          {!hasCircleWallet && !hasWagmiWallet && (
+          {!hasCircleWallet && !hasWagmiWallet && !hasLocalSigner && (
             <p className="text-xs text-muted-foreground italic">No wallets connected</p>
           )}
         </div>
       </div>
+      {!hasCircleWallet && createCircleWalletButton}
       {/* Only show Disconnect button if a wagmi wallet is connected */}
       {hasWagmiWallet && (
         <Button variant="outline" onClick={() => disconnect()} className="w-full">
