@@ -20,6 +20,9 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // next dev treats 127.0.0.1 as a foreign origin and skips hydration.
+  // Local Supabase and the self-host docs use that address.
+  allowedDevOrigins: ["127.0.0.1", "[::1]"],
   async headers() {
     const headers = [
       { key: "X-Frame-Options", value: "DENY" },
