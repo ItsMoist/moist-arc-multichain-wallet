@@ -18,6 +18,10 @@
 
 import { type NextRequest, NextResponse } from "next/server";
 import { createSupabaseReqResClient } from "@/lib/supabase/server-client";
+import {
+  isAllowedSignupHost,
+  SIGNUP_HOST_ERROR,
+} from "@/lib/auth/signup-domain";
 
 export async function proxy(request: NextRequest) {
   const response = NextResponse.next({
@@ -35,6 +39,16 @@ export async function proxy(request: NextRequest) {
   // Skip redirect logic for API routes
   if (request.nextUrl.pathname.startsWith("/api")) {
     return response;
+  }
+
+  if (
+    request.nextUrl.pathname.startsWith("/auth/sign-up") &&
+    !isAllowedSignupHost(request.headers.get("host"))
+  ) {
+    return new NextResponse(SIGNUP_HOST_ERROR, {
+      status: 403,
+      headers: { "content-type": "text/plain; charset=utf-8" },
+    });
   }
 
   if (!user && request.nextUrl.pathname.startsWith("/dashboard")) {

@@ -5,7 +5,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "test:clone-wallet": "node --experimental-strip-types scripts/test-clone-wallet-crypto.mjs"
+    "test:clone-wallet": "node --experimental-strip-types scripts/test-clone-wallet-crypto.mjs",
+    "test:signup-domain": "node --experimental-strip-types scripts/test-signup-domain.mjs"
   },
   "dependencies": {
     "@circle-fin/developer-controlled-wallets": "^10.0.1",

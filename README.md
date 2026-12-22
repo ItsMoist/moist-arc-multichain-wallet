@@ -17,7 +17,7 @@ A sample application demonstrating how to build optimal USDC interoperability UX
 
 ## Features
 
-- **Sign up / sign in** (`app/auth/`) — Supabase-authenticated accounts.
+- **Sign up / sign in** (`app/auth/`) — Supabase-authenticated accounts. New accounts must use an `@moistly.xyz` email, and the signup page is served on `moistly.xyz` (local hosts stay available for development).
 - **Dashboard** (`/dashboard`) — unified, cross-chain USDC balance backed by Circle Gateway.
 - **Deposit** — transfer USDC to the Gateway Wallet to make it available across every supported chain.
 - **Cross-chain transfer** — sign a burn intent, get it attested by the Gateway API, and mint USDC on the destination chain.
@@ -52,6 +52,8 @@ DOMAIN=localhost SUPABASE_DOMAIN=supabase.localhost ./scripts/serve-self-host.sh
 ```
 
 Circle API keys and the entity secret stay in server environment variables. The clone wallet private key is encrypted in the browser with the wallet passphrase and is never written to the database.
+
+Sign up is limited to `@moistly.xyz`. Supabase Auth enforces that with the `before_user_created` hook in `supabase/config.toml`, so a direct Auth API call cannot create an account on another email domain. Apply migrations with `npx supabase db reset` on a fresh local database, or `npx supabase migration up` on an existing one, then restart Supabase so Auth loads the hook. Existing accounts can still sign in.
 
 ## Getting Started
 

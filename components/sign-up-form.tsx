@@ -34,6 +34,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ensureCloneWallet } from "@/lib/wallet/clone-wallet";
+import {
+  isAllowedSignupEmail,
+  isAllowedSignupHost,
+  SIGNUP_DOMAIN,
+  SIGNUP_DOMAIN_ERROR,
+  SIGNUP_HOST_ERROR,
+} from "@/lib/auth/signup-domain";
 
 export function SignUpForm({
   className,
@@ -68,6 +75,18 @@ export function SignUpForm({
 
     if (walletPassphrase.trim().length < 8) {
       setError("Wallet passphrase must be at least 8 characters");
+      setIsLoading(false);
+      return;
+    }
+
+    if (!isAllowedSignupHost(window.location.host)) {
+      setError(SIGNUP_HOST_ERROR);
+      setIsLoading(false);
+      return;
+    }
+
+    if (!isAllowedSignupEmail(email)) {
+      setError(SIGNUP_DOMAIN_ERROR);
       setIsLoading(false);
       return;
     }
@@ -108,7 +127,9 @@ export function SignUpForm({
       <Card>
         <CardHeader>
           <CardTitle className="text-2xl">Sign up</CardTitle>
-          <CardDescription>Create a new account</CardDescription>
+          <CardDescription>
+            Create a new account with an @{SIGNUP_DOMAIN} email
+          </CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSignUp}>
@@ -118,7 +139,7 @@ export function SignUpForm({
                 <Input
                   id="email"
                   type="email"
-                  placeholder="m@example.com"
+                  placeholder={`you@${SIGNUP_DOMAIN}`}
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
