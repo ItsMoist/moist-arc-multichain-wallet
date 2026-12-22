@@ -20,15 +20,15 @@
 
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
-import { useRouter } from "next/navigation";
+import { lockCloneWallets } from "@/lib/wallet/clone-wallet";
 
 export function LogoutButton() {
-  const router = useRouter();
 
   const logout = async () => {
+    lockCloneWallets();
     const supabase = createClient();
     await supabase.auth.signOut();
-    router.push("/");
+    window.location.assign("/");
   };
 
   return <Button onClick={logout}>Logout</Button>;

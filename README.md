@@ -30,6 +30,29 @@ A sample application demonstrating how to build optimal USDC interoperability UX
 - Docker (for running Supabase locally)
 - Circle Developer Controlled Wallets [API key](https://console.circle.com/signin) and [Entity Secret](https://developers.circle.com/wallets/dev-controlled/register-entity-secret)
 
+## Serve on your own machine
+
+This app can run on your machine behind a domain and TLS. Next.js stays on `127.0.0.1:3000`. Caddy terminates HTTPS in front of it.
+
+1. Point your app domain, and a Supabase hostname if you run local Supabase, at this machine.
+2. Copy `.env.example` to `.env.local`. Set `APP_URL=https://your-domain` and `NEXT_PUBLIC_SUPABASE_URL=https://supabase.your-domain`.
+3. Start Supabase, then serve:
+
+   ```bash
+   npx supabase start
+   DOMAIN=your-domain SUPABASE_DOMAIN=supabase.your-domain ./scripts/serve-self-host.sh
+   ```
+
+An HTTPS page cannot call the local HTTP Supabase port, so Caddy also terminates TLS for Supabase. If you use hosted Supabase, set `NEXT_PUBLIC_SUPABASE_URL` to that HTTPS project URL and leave the Supabase proxy unused.
+
+For a local TLS check without a public domain:
+
+```bash
+DOMAIN=localhost SUPABASE_DOMAIN=supabase.localhost ./scripts/serve-self-host.sh
+```
+
+Circle API keys and the entity secret stay in server environment variables. The clone wallet private key is encrypted in the browser with the wallet passphrase and is never written to the database.
+
 ## Getting Started
 
 1. Clone the repository and install dependencies:
@@ -113,10 +136,12 @@ CIRCLE_ENTITY_SECRET=your-circle-entity-secret
 
 | Variable | Scope | Purpose |
 | --- | --- | --- |
-| `NEXT_PUBLIC_SUPABASE_URL` | Public | Supabase project URL. |
+| `NEXT_PUBLIC_SUPABASE_URL` | Public | Supabase URL the browser calls. Use HTTPS when the app is served over HTTPS. |
+| `SUPABASE_URL` | Server-side | Optional loopback Supabase URL for server requests. Falls back to `NEXT_PUBLIC_SUPABASE_URL`. |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Public | Supabase publishable (anon) key. |
 | `CIRCLE_API_KEY` | Server-side, secret | Circle API key for Gateway and wallet operations. |
 | `CIRCLE_ENTITY_SECRET` | Server-side, secret | Circle entity secret for signing wallet operations. |
+| `APP_URL` | Public | Canonical app URL. Set this to `https://your-domain` when serving behind TLS. |
 
 ## Scripts
 
@@ -127,8 +152,9 @@ CIRCLE_ENTITY_SECRET=your-circle-entity-secret
 
 This sample application:
 - Assumes testnet usage only — never use mainnet private keys with this application
-- Handles secrets via environment variables
-- Processes private keys server-side and never stores them
+- Handles Circle secrets via server environment variables
+- Encrypts the clone wallet private key in the browser with a wallet passphrase
+- Keeps server wallet routes behind a signed-in session
 - Is not intended for production use without modification
 
 See `SECURITY.md` for vulnerability reporting guidelines. Please report issues privately via Circle's bug bounty program.

@@ -18,10 +18,20 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { handleDeposit } from '@/lib/deposit';
+import { requireUser } from '@/lib/auth/require-user';
 
 export async function POST(req: NextRequest) {
+  const { user } = await requireUser();
+  if (!user) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
   const params = await req.json();
-  const result = await handleDeposit(params);
+  if (params.userId && params.userId !== user.id) {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+  }
+
+  const result = await handleDeposit({ ...params, userId: user.id });
   if ('error' in result) {
     return NextResponse.json({ error: result.error }, { status: 400 });
   }

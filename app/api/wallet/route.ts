@@ -18,9 +18,15 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { circleDeveloperSdk } from "@/lib/circle/sdk";
+import { requireUser } from "@/lib/auth/require-user";
 
 export async function POST(req: NextRequest) {
   try {
+    const { user } = await requireUser();
+    if (!user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
     const { walletSetId } = await req.json();
 
     if (!walletSetId) {

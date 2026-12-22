@@ -57,10 +57,11 @@ export async function POST(req: NextRequest) {
       .single();
 
     if (scaError || !scaWallet) {
-      return NextResponse.json(
-        { error: "No SCA wallet found. Please create a wallet first." },
-        { status: 404 }
-      );
+      return NextResponse.json({
+        success: true,
+        skipped: true,
+        message: "No Circle SCA wallet is present for this user.",
+      });
     }
 
     // Create multichain EOA wallet for the user

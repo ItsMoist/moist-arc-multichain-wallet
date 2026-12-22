@@ -1,0 +1,20 @@
+# Reverse proxy for a self-hosted wallet.
+# APP_DOMAIN is the public app host. SUPABASE_DOMAIN is only needed when
+# Supabase is running on this same machine. An HTTPS app page cannot call
+# an HTTP Supabase URL.
+
+{$APP_DOMAIN:localhost} {
+	encode gzip
+	header {
+		-Server
+	}
+	reverse_proxy 127.0.0.1:3000
+}
+
+{$SUPABASE_DOMAIN:supabase.localhost} {
+	encode gzip
+	header {
+		-Server
+	}
+	reverse_proxy 127.0.0.1:54321
+}

@@ -26,6 +26,9 @@ import { createClient } from "@/lib/supabase/client";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Loader2, Copy } from "lucide-react";
 import { toast } from "sonner";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { CloneWalletUnlock } from "@/components/clone-wallet-unlock";
 import { ensureCloneWallet } from "@/lib/wallet/clone-wallet";
 
 type CircleWallet = {
@@ -40,8 +43,14 @@ export function ConnectWallet({ onAccountsChange }: { onAccountsChange?: (accoun
   const [circleWallets, setCircleWallets] = useState<CircleWallet[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isCreatingCircleWallet, setIsCreatingCircleWallet] = useState(false);
+  const [walletPassphrase, setWalletPassphrase] = useState("");
+  const [repeatWalletPassphrase, setRepeatWalletPassphrase] = useState("");
 
   const handleCreateCloneWallet = async () => {
+    if (walletPassphrase !== repeatWalletPassphrase) {
+      toast.error("Wallet passphrases do not match");
+      return;
+    }
     setIsCreatingCircleWallet(true);
     const supabase = createClient();
 
@@ -55,7 +64,7 @@ export function ConnectWallet({ onAccountsChange }: { onAccountsChange?: (accoun
         throw new Error("User not authenticated. Please sign in.");
       }
 
-      const wallet = await ensureCloneWallet(supabase, user.id);
+      const wallet = await ensureCloneWallet(supabase, user.id, walletPassphrase);
 
       toast.success("Clone wallet created", {
         description: `${wallet.address} is the same address on Arc Testnet, Base Sepolia, and Avalanche Fuji.`,
@@ -109,21 +118,44 @@ export function ConnectWallet({ onAccountsChange }: { onAccountsChange?: (accoun
 
   if (!hasAnyWallet) {
     return (
-      <Button
-        className="w-full"
-        onClick={handleCreateCloneWallet}
-        disabled={isCreatingCircleWallet}
-      >
-        {isCreatingCircleWallet && (
-          <Loader2 className="h-4 w-4 animate-spin" />
-        )}
-        Create clone wallet
-      </Button>
+      <div className="space-y-3">
+        <div className="grid gap-2">
+          <Label htmlFor="create-wallet-passphrase">Wallet passphrase</Label>
+          <Input
+            id="create-wallet-passphrase"
+            type="password"
+            autoComplete="off"
+            value={walletPassphrase}
+            onChange={(event) => setWalletPassphrase(event.target.value)}
+          />
+        </div>
+        <div className="grid gap-2">
+          <Label htmlFor="repeat-create-wallet-passphrase">Repeat wallet passphrase</Label>
+          <Input
+            id="repeat-create-wallet-passphrase"
+            type="password"
+            autoComplete="off"
+            value={repeatWalletPassphrase}
+            onChange={(event) => setRepeatWalletPassphrase(event.target.value)}
+          />
+        </div>
+        <Button
+          className="w-full"
+          onClick={handleCreateCloneWallet}
+          disabled={isCreatingCircleWallet}
+        >
+          {isCreatingCircleWallet && (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          )}
+          Create clone wallet
+        </Button>
+      </div>
     )
   }
 
   return (
     <div className="space-y-3">
+      <CloneWalletUnlock />
       <div className="space-y-2">
         <div className="flex items-center justify-between">
           <span className="font-semibold text-sm">Connected Wallets:</span>

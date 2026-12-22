@@ -32,7 +32,10 @@ import { useEffect, useMemo, useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
 import { createClient } from "@/lib/supabase/client";
-import { loadCloneWalletForAddress } from "@/lib/wallet/clone-wallet";
+import {
+  getCloneWalletStorageState,
+  loadCloneWalletForAddress,
+} from "@/lib/wallet/clone-wallet";
 import { depositUsdcFromCloneWallet, GATEWAY_WALLET_ADDRESS } from "@/lib/wallet/clone-deposit";
 import { ChainBalance } from "@/lib/chain-config";
 import { AlertCircleIcon } from "lucide-react";
@@ -250,6 +253,17 @@ export function WalletDashboard() {
     });
     
     try {
+      const supabaseForClone = createClient();
+      const {
+        data: { user: cloneUser },
+      } = await supabaseForClone.auth.getUser();
+      const cloneState = cloneUser
+        ? getCloneWalletStorageState(cloneUser.id)
+        : "missing";
+      if (cloneState === "locked" || cloneState === "legacy") {
+        throw new Error("Unlock the clone wallet with your wallet passphrase before depositing.");
+      }
+
       const cloneWallet = allWalletAddresses
         .map((address) => loadCloneWalletForAddress(address))
         .find((wallet) => wallet !== null);
@@ -475,7 +489,8 @@ export function WalletDashboard() {
   return (
     <>
       {/* Disconnected State View */}
-      <div className={userHasWallet ? 'hidden' : 'block'}>
+      {!userHasWallet && (
+      <div>
         <Card>
           <CardHeader>
             <CardTitle>Wallet Setup</CardTitle>
@@ -488,9 +503,11 @@ export function WalletDashboard() {
           </CardContent>
         </Card>
       </div>
+      )}
 
       {/* Connected State View */}
-      <div className={userHasWallet ? 'block' : 'hidden'}>
+      {userHasWallet && (
+      <div>
         <div className="space-y-6">
           {/* Top Row: Wallet and Balances */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -738,6 +755,7 @@ export function WalletDashboard() {
           <TransactionHistory />
         </div>
       </div>
+      )}
     </>
   );
 }

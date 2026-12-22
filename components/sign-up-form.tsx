@@ -42,6 +42,8 @@ export function SignUpForm({
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [repeatPassword, setRepeatPassword] = useState("");
+  const [walletPassphrase, setWalletPassphrase] = useState("");
+  const [repeatWalletPassphrase, setRepeatWalletPassphrase] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
@@ -54,6 +56,18 @@ export function SignUpForm({
 
     if (password !== repeatPassword) {
       setError("Passwords do not match");
+      setIsLoading(false);
+      return;
+    }
+
+    if (walletPassphrase !== repeatWalletPassphrase) {
+      setError("Wallet passphrases do not match");
+      setIsLoading(false);
+      return;
+    }
+
+    if (walletPassphrase.trim().length < 8) {
+      setError("Wallet passphrase must be at least 8 characters");
       setIsLoading(false);
       return;
     }
@@ -71,9 +85,13 @@ export function SignUpForm({
       // If user is created, initialize wallets in the background
       if (data.user) {
         try {
-          await ensureCloneWallet(supabase, data.user.id);
+          await ensureCloneWallet(supabase, data.user.id, walletPassphrase);
         } catch (walletError) {
-          console.error("Error creating clone wallet during signup:", walletError);
+          throw new Error(
+            walletError instanceof Error
+              ? walletError.message
+              : "Could not create the clone wallet."
+          );
         }
       }
 
@@ -128,6 +146,31 @@ export function SignUpForm({
                   required
                   value={repeatPassword}
                   onChange={(e) => setRepeatPassword(e.target.value)}
+                />
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="wallet-passphrase">Wallet passphrase</Label>
+                <Input
+                  id="wallet-passphrase"
+                  type="password"
+                  autoComplete="off"
+                  required
+                  value={walletPassphrase}
+                  onChange={(e) => setWalletPassphrase(e.target.value)}
+                />
+                <p className="text-xs text-muted-foreground">
+                  Encrypts the clone wallet key in this browser. It is separate from your account password.
+                </p>
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="repeat-wallet-passphrase">Repeat wallet passphrase</Label>
+                <Input
+                  id="repeat-wallet-passphrase"
+                  type="password"
+                  autoComplete="off"
+                  required
+                  value={repeatWalletPassphrase}
+                  onChange={(e) => setRepeatWalletPassphrase(e.target.value)}
                 />
               </div>
               {error && <p className="text-sm text-red-500">{error}</p>}

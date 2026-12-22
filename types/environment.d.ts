@@ -21,6 +21,8 @@ namespace NodeJS {
     // Supabase
     NEXT_PUBLIC_SUPABASE_URL: string
     NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: string
+    SUPABASE_URL?: string
+    APP_URL?: string
 
     // Circle
     CIRCLE_API_KEY: string

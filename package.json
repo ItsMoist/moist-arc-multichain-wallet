@@ -4,7 +4,8 @@
     "dev": "next dev --turbopack",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "test:clone-wallet": "node --experimental-strip-types scripts/test-clone-wallet-crypto.mjs"
   },
   "dependencies": {
     "@circle-fin/developer-controlled-wallets": "^10.0.1",
